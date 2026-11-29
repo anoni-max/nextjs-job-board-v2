@@ -5,6 +5,8 @@ import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import TrackJobView from "@/app/components/TrackJobView";
 import ApplyButton from "@/app/components/ApplyButton";
+import JobShareButtons from "@/app/components/JobShareButtons";
+import JobCard from "@/app/components/JobCard";
 
 export const dynamic = "force-dynamic";
 
@@ -140,6 +142,23 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
     notFound();
   }
 
+    const titleFirstWord = (job.title || "").split(/\s+/)[0] || "";
+  const similarJobs = await prisma.job.findMany({
+    where: {
+      isApproved: true,
+      rejected: false,
+      expiresAt: { gt: new Date() },
+      id: { not: job.id },
+      OR: [
+        { company: job.company },
+        ...(titleFirstWord ? [{ title: { contains: titleFirstWord, mode: "insensitive" as const } }] : []),
+      ],
+    },
+    orderBy: { createdAt: "desc" },
+    take: 3,
+  });
+
+
   const url = (job.applyUrl || "").trim();
   const email = (job.applyEmail || "").trim();
   let href = "";
@@ -231,6 +250,12 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
             />
           </div>
 
+          <div className="mb-8">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Share this job</p>
+            <JobShareButtons url={`${SITE}/jobs/${job.id}`} title={job.title} />
+          </div>
+
+
           {job.responsibilities ? (
             <div className="mb-8">
               <h2 className="text-xl font-bold text-gray-900 mb-3">Responsibilities</h2>
@@ -250,6 +275,15 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
             </div>
           ) : null}
         </div>
+                {similarJobs.length > 0 && (
+          <div className="mt-8">
+            <h2 className="text-xl font-bold text-gray-900 mb-4">Similar Jobs</h2>
+            <div className="space-y-4">
+              {similarJobs.map((sj) => <JobCard key={sj.id} job={sj} />)}
+            </div>
+          </div>
+        )}
+
       </div>
     </main>
   );
