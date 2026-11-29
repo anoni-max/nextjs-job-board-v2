@@ -252,7 +252,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
 
           <div className="mb-8">
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Share this job</p>
-            <JobShareButtons url={`${SITE}/jobs/${job.id}`} title={job.title} />
+            <JobShareButtons url={`${SITE}/jobs/${job.id}`} job={job} />
           </div>
 
 
