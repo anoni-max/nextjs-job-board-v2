@@ -16,6 +16,11 @@ export const metadata: Metadata = {
   title: "KaziSpot — Find Jobs Worldwide",
   description:
     "Discover job opportunities from trusted employers around the world. Explore local and international vacancies on KaziSpot.",
+  icons: {
+    icon: "/icon.png",
+    shortcut: "/icon.png",
+    apple: "/icon.png",
+  },
 };
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
