@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cache } from "react";
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import TrackJobView from "@/app/components/TrackJobView";
@@ -29,13 +30,20 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   }
 
   const description = (job.description || "").replace(/\s+/g, " ").slice(0, 160).trim();
+  const title = `${job.title} at ${job.company}${job.location ? ` in ${job.location}` : ""} — KaziSpot`;
 
   return {
-    title: `${job.title} at ${job.company} — KaziSpot`,
+    title,
     description:
       description || `Apply for the ${job.title} position at ${job.company} on KaziSpot.`,
     alternates: { canonical: `${SITE}/jobs/${job.id}` },
     robots: { index: true, follow: true },
+    openGraph: {
+      title,
+      description: description || undefined,
+      url: `${SITE}/jobs/${job.id}`,
+      type: "website",
+    },
   };
 }
 
@@ -69,52 +77,69 @@ function mapEmploymentType(t?: string | null) {
   return allowed.includes(v) ? v : undefined;
 }
 
-function buildJsonLd(job: any) {
-  const json: any = {
-    "@context": "https://schema.org",
+function buildStructuredData(job: any) {
+  const jobPosting: any = {
     "@type": "JobPosting",
     title: job.title,
     description: typeof job.description === "string" ? job.description : "",
-    hiringOrganization: { "@type": "Organization", name: job.company },
+    identifier: { "@type": "PropertyValue", "name": "KaziSpot Job ID", "value": job.id },
+    hiringOrganization: { "@type": "Organization", "name": job.company },
     jobLocation: {
       "@type": "Place",
-      address: { "@type": "PostalAddress", addressLocality: job.location || "" },
+      address: { "@type": "PostalAddress", "addressLocality": job.location || "" },
     },
   };
 
   if (job.postedDate || job.createdAt) {
-    json.datePosted = new Date(job.postedDate || job.createdAt).toISOString();
+    jobPosting.datePosted = new Date(job.postedDate || job.createdAt).toISOString();
   }
   if (job.expiresAt) {
-    json.validThrough = new Date(job.expiresAt).toISOString();
+    jobPosting.validThrough = new Date(job.expiresAt).toISOString();
   }
   const employmentType = mapEmploymentType(job.employmentType);
   if (employmentType) {
-    json.employmentType = employmentType;
+    jobPosting.employmentType = employmentType;
   }
   if (job.applyUrl) {
-    json.directApply = true;
+    jobPosting.directApply = true;
+  }
+  const isRemote = /remote|work from home/i.test(
+    `${job.location || ""} ${job.employmentType || ""}`
+  );
+  if (isRemote) {
+    jobPosting.jobLocationType = "TELECOMMUTE";
   }
 
-  return json;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      jobPosting,
+      {
+        "@type": "Organization",
+        name: "KaziSpot",
+        url: SITE,
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE },
+          { "@type": "ListItem", position: 2, name: "Jobs", item: `${SITE}/jobs` },
+          { "@type": "ListItem", position: 3, name: job.title },
+        ],
+      },
+    ],
+  };
 }
 
 export default async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const job = await getJob(id);
 
+  // Expired or unapproved → proper 404 (removes from index per Google guidelines)
   if (!job) {
-    return (
-      <main className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4">Job not found</h1>
-          <Link href="/jobs" className="text-blue-600 hover:underline">← Back to jobs</Link>
-        </div>
-      </main>
-    );
+    notFound();
   }
 
-  // Apply link: website URL → email → Google search fallback
   const url = (job.applyUrl || "").trim();
   const email = (job.applyEmail || "").trim();
   let href = "";
@@ -150,13 +175,11 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
 
   return (
     <main className="min-h-screen bg-gray-50 py-12 px-4">
-      {/* JobPosting structured data */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildJsonLd(job)) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildStructuredData(job)) }}
       />
 
-      {/* GA4 event: job view */}
       <TrackJobView
         jobId={job.id}
         title={job.title}
@@ -166,9 +189,14 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
       />
 
       <div className="max-w-3xl mx-auto">
-        <Link href="/jobs" className="text-blue-600 hover:underline mb-6 inline-block font-medium">
-          ← Back to all jobs
-        </Link>
+        {/* Breadcrumb (internal linking) */}
+        <nav className="text-sm text-gray-500 mb-4" aria-label="Breadcrumb">
+          <Link href="/" className="hover:text-blue-600">Home</Link>
+          <span className="mx-2">/</span>
+          <Link href="/jobs" className="hover:text-blue-600">Jobs</Link>
+          <span className="mx-2">/</span>
+          <span className="text-gray-900 truncate">{job.title}</span>
+        </nav>
 
         <div className="bg-white p-8 rounded-xl border border-gray-200 shadow-sm">
           <div className="flex items-center gap-4 mb-6">
