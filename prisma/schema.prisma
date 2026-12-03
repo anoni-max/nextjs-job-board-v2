@@ -6,38 +6,30 @@ datasource db {
   provider = "postgresql"
   url      = env("PRODUCTION_PRISMA_URL")
 }
-
 model Job {
-  id                String    @id @default(cuid())
-  title             String
-  company           String
-  location          String
-  description       String
-  applyUrl          String
-  applyEmail        String?
-  expiresAt         DateTime
-  salary            String?
-  employmentType    String?
-  positions         String?
-  postedDate        DateTime?
-  qualifications    String?
-  responsibilities  String?
-  sourceEmailId     String?   @unique
-  rawEmail          String?
-  isApproved        Boolean   @default(false)
-  rejected          Boolean   @default(false)
-  marketed          Boolean   @default(false)
-  publishedAt       DateTime?
-  companyNormalized String?
-  duplicateScore    Float?
-  duplicateOfId     String?
-  duplicateReasons  String?
-  duplicateStatus   String    @default("none")
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @default(now()) @updatedAt
+  id               String   @id @default(cuid())
+  title            String
+  company          String
+  location         String
+  description      String
+  applyUrl         String
+  expiresAt        DateTime
+  isApproved       Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  
+  // NEW FIELDS
+  category         String?
+  employmentType   String?
+  workplace        String?
+  companyWebsite   String?
+  companyEmail     String?
+  responsibilities String?
+  qualifications   String?
+  skills           String?
+  experienceLevel  String?
+  salary           String?
 
-  @@index([isApproved, rejected, publishedAt])
-  @@index([companyNormalized])
+  // ... any other relations or fields you had ...
 }
 
 model Candidate {
