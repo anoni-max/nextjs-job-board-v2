@@ -30,7 +30,7 @@ model Job {
   positions         String?
   publishedAt       DateTime?
   rawEmail          String?
-  sourceEmailId     String?
+  sourceEmailId     String?   @unique
   rejected          Boolean   @default(false)
   marketed          Boolean   @default(false)
 
