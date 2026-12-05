@@ -13,6 +13,7 @@ const findJobsMenu = [
 ];
 
 const jobSeekerMenu = [
+  { label: "Job Seeker Dashboard", href: "/dashboard" },
   { label: "My Profile", href: "/profile" },
   { label: "Jobs Matched", href: "/matches" },
   { label: "Job Alerts", href: "/alerts" },
