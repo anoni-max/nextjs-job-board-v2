@@ -1,15 +1,18 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getToken } from "next-auth/jwt";
+import type { NextRequest } from "next/server";
 
-export default auth((req) => {
+export async function middleware(req: NextRequest) {
   const pathname = req.nextUrl.pathname;
 
-  // 1. ADMIN PROTECTION (Your original working code)
+  // 1. ADMIN PROTECTION
   if (pathname.startsWith("/admin")) {
     const adminToken = req.cookies.get("admin_token")?.value;
     const tokenValid = process.env.ADMIN_TOKEN && adminToken === process.env.ADMIN_TOKEN;
-    const email = (req as any).auth?.user?.email;
-    const isAdminEmail = process.env.ADMIN_EMAIL && email === process.env.ADMIN_EMAIL;
+    
+    // Check NextAuth token too
+    const token = await getToken({ req, secret: process.env.AUTH_SECRET });
+    const isAdminEmail = process.env.ADMIN_EMAIL && token?.email === process.env.ADMIN_EMAIL;
 
     if (!tokenValid && !isAdminEmail) {
       return NextResponse.redirect(new URL("/api/auth/signin?callbackUrl=/admin", req.url));
@@ -17,20 +20,21 @@ export default auth((req) => {
     return NextResponse.next();
   }
 
-  // 2. DASHBOARD PROTECTION (New logic)
+  // 2. DASHBOARD PROTECTION
   if (
     pathname.startsWith("/employer-dashboard") || 
     pathname.startsWith("/seeker-dashboard") ||
     pathname.startsWith("/dashboard")
   ) {
-    // If the user is not logged in via NextAuth, send them to /signin
-    if (!req.auth) {
+    const token = await getToken({ req, secret: process.env.AUTH_SECRET });
+    
+    if (!token) {
       return NextResponse.redirect(new URL("/signin", req.url));
     }
   }
 
   return NextResponse.next();
-});
+}
 
 export const config = {
   matcher: [
