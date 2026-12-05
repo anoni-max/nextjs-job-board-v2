@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, User, Mail, Calendar } from "lucide-react";
+import StatusUpdate from "@/app/components/StatusUpdate"; // <-- Corrected Path
 
 export default async function ViewApplicants({ params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -75,14 +76,8 @@ export default async function ViewApplicants({ params }: { params: Promise<{ id:
                 </div>
                 
                 <div className="flex flex-col items-end gap-2 mt-4 md:mt-0">
-                  <span className={`text-xs font-bold px-2 py-1 rounded-md ${
-                    app.status === "New" ? "bg-blue-100 text-blue-700" :
-                    app.status === "Shortlisted" ? "bg-green-100 text-green-700" :
-                    app.status === "Rejected" ? "bg-red-100 text-red-700" :
-                    "bg-gray-100 text-gray-700"
-                  }`}>
-                    {app.status}
-                  </span>
+                  {/* USING THE COMPONENT HERE */}
+                  <StatusUpdate applicationId={app.id} currentStatus={app.status} />
                 </div>
               </div>
             ))
