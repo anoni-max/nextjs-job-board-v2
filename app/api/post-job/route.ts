@@ -28,7 +28,7 @@ export async function POST(req: Request) {
         salary: body.salary,
         expiresAt,
         isApproved: false,
-        employerId: session?.user?.id || null, 
+        employerId: session?.user?.id || null, // <-- THIS IS THE KEY
       },
     });
 

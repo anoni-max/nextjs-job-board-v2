@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Zap, ShieldCheck, Mail, Target, Eye, Send, AlertCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Eye, Send, AlertCircle } from "lucide-react";
 
 export default function PostJob() {
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -18,20 +18,18 @@ export default function PostJob() {
     employmentType: "Full-time",
     workplace: "On-site",
     description: "",
-    applyUrl: "",
+    applyUrl: "", // This will now hold URL, Email, OR Phone Number
     salary: "",
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
-    // Clear the error for this field when the user starts typing
     if (errors[name]) {
       setErrors({ ...errors, [name]: "" });
     }
   };
 
-  // Validate form before Preview or Submit
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
     
@@ -40,15 +38,9 @@ export default function PostJob() {
     if (!formData.location.trim()) newErrors.location = "Location is required.";
     if (!formData.description.trim()) newErrors.description = "Job Description is required.";
     
+    // Relaxed validation: Just check if it's not empty
     if (!formData.applyUrl.trim()) {
-      newErrors.applyUrl = "Application URL or Email is required.";
-    } else {
-      // Basic URL/Email format check
-      const isEmail = formData.applyUrl.includes("@");
-      const isUrl = formData.applyUrl.startsWith("http");
-      if (!isEmail && !isUrl) {
-        newErrors.applyUrl = "Please enter a valid URL (http...) or email address.";
-      }
+      newErrors.applyUrl = "Please provide a way for candidates to apply (URL, Email, or Phone).";
     }
 
     setErrors(newErrors);
@@ -63,7 +55,7 @@ export default function PostJob() {
 
   const handleSubmit = async () => {
     if (!validateForm()) {
-      setIsPreview(false); // Go back to form if there are errors
+      setIsPreview(false);
       return;
     }
 
@@ -135,26 +127,14 @@ export default function PostJob() {
                     <label className="block text-sm font-bold text-gray-700 mb-1">
                       Company Name <span className="text-red-500">*</span>
                     </label>
-                    <input 
-                      name="company" 
-                      value={formData.company} 
-                      onChange={handleChange} 
-                      className={`w-full px-4 py-3 border rounded-xl outline-none ${errors.company ? "border-red-500 focus:ring-red-200" : "focus:ring-blue-500"}`} 
-                      placeholder="e.g. Safaricom" 
-                    />
+                    <input name="company" value={formData.company} onChange={handleChange} className={`w-full px-4 py-3 border rounded-xl outline-none ${errors.company ? "border-red-500" : "focus:ring-blue-500"}`} placeholder="e.g. Safaricom" />
                     {errors.company && <p className="text-red-500 text-xs mt-1">{errors.company}</p>}
                   </div>
                   <div>
                     <label className="block text-sm font-bold text-gray-700 mb-1">
                       Job Title <span className="text-red-500">*</span>
                     </label>
-                    <input 
-                      name="title" 
-                      value={formData.title} 
-                      onChange={handleChange} 
-                      className={`w-full px-4 py-3 border rounded-xl outline-none ${errors.title ? "border-red-500 focus:ring-red-200" : "focus:ring-blue-500"}`} 
-                      placeholder="e.g. Software Engineer" 
-                    />
+                    <input name="title" value={formData.title} onChange={handleChange} className={`w-full px-4 py-3 border rounded-xl outline-none ${errors.title ? "border-red-500" : "focus:ring-blue-500"}`} placeholder="e.g. Software Engineer" />
                     {errors.title && <p className="text-red-500 text-xs mt-1">{errors.title}</p>}
                   </div>
                 </div>
@@ -194,13 +174,7 @@ export default function PostJob() {
                     <label className="block text-sm font-bold text-gray-700 mb-1">
                       Location <span className="text-red-500">*</span>
                     </label>
-                    <input 
-                      name="location" 
-                      value={formData.location} 
-                      onChange={handleChange} 
-                      className={`w-full px-4 py-3 border rounded-xl outline-none ${errors.location ? "border-red-500 focus:ring-red-200" : "focus:ring-blue-500"}`} 
-                      placeholder="e.g. Nairobi, Kenya" 
-                    />
+                    <input name="location" value={formData.location} onChange={handleChange} className={`w-full px-4 py-3 border rounded-xl outline-none ${errors.location ? "border-red-500" : "focus:ring-blue-500"}`} placeholder="e.g. Nairobi, Kenya" />
                     {errors.location && <p className="text-red-500 text-xs mt-1">{errors.location}</p>}
                   </div>
                   <div>
@@ -213,27 +187,21 @@ export default function PostJob() {
                   <label className="block text-sm font-bold text-gray-700 mb-1">
                     Job Description <span className="text-red-500">*</span>
                   </label>
-                  <textarea 
-                    name="description" 
-                    value={formData.description} 
-                    onChange={handleChange} 
-                    rows={6} 
-                    className={`w-full px-4 py-3 border rounded-xl outline-none ${errors.description ? "border-red-500 focus:ring-red-200" : "focus:ring-blue-500"}`} 
-                    placeholder="Describe the role, responsibilities, and requirements..."
-                  ></textarea>
+                  <textarea name="description" value={formData.description} onChange={handleChange} rows={6} className={`w-full px-4 py-3 border rounded-xl outline-none ${errors.description ? "border-red-500" : "focus:ring-blue-500"}`} placeholder="Describe the role, responsibilities, and requirements..."></textarea>
                   {errors.description && <p className="text-red-500 text-xs mt-1">{errors.description}</p>}
                 </div>
 
                 <div>
+                  {/* CHANGED LABEL AND PLACEHOLDER HERE */}
                   <label className="block text-sm font-bold text-gray-700 mb-1">
-                    Application URL or Email <span className="text-red-500">*</span>
+                    How should candidates apply? (URL, Email, or Phone) <span className="text-red-500">*</span>
                   </label>
                   <input 
                     name="applyUrl" 
                     value={formData.applyUrl} 
                     onChange={handleChange} 
-                    className={`w-full px-4 py-3 border rounded-xl outline-none ${errors.applyUrl ? "border-red-500 focus:ring-red-200" : "focus:ring-blue-500"}`} 
-                    placeholder="https://company.com/apply or hr@company.com" 
+                    className={`w-full px-4 py-3 border rounded-xl outline-none ${errors.applyUrl ? "border-red-500" : "focus:ring-blue-500"}`} 
+                    placeholder="e.g. https://company.com/apply, hr@company.com, or +254 700 000 000" 
                   />
                   {errors.applyUrl && <p className="text-red-500 text-xs mt-1">{errors.applyUrl}</p>}
                 </div>
@@ -269,6 +237,7 @@ export default function PostJob() {
                     <p className="text-green-700 font-bold mb-2">Salary: {formData.salary}</p>
                   )}
                   <p className="text-sm text-gray-500">Location: {formData.location}</p>
+                  <p className="text-sm text-gray-500 mt-2">Apply via: {formData.applyUrl}</p>
                 </div>
 
                 <div className="flex gap-4">
