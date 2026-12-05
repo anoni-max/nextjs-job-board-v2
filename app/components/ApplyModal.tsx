@@ -8,13 +8,15 @@ export default function ApplyModal({
   onClose, 
   jobId, 
   jobTitle, 
-  company 
+  company,
+  userEmail
 }: { 
   isOpen: boolean; 
   onClose: () => void; 
   jobId: string; 
   jobTitle: string; 
   company: string; 
+  userEmail: string | null;
 }) {
   const [coverLetter, setCoverLetter] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -26,11 +28,18 @@ export default function ApplyModal({
   const handleApply = async () => {
     setIsSubmitting(true);
     setError("");
+
+    if (!userEmail) {
+      setError("Please log in to apply.");
+      setIsSubmitting(false);
+      return;
+    }
+    
     try {
       const res = await fetch("/api/apply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jobId, coverLetter }),
+        body: JSON.stringify({ jobId, coverLetter, userEmail }), // Pass the email!
       });
 
       const data = await res.json();

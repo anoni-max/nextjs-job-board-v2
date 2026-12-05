@@ -3,6 +3,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
+import { auth } from "@/lib/auth"; // <-- Import auth
 import TrackJobView from "@/app/components/TrackJobView";
 import JobShareButtons from "@/app/components/JobShareButtons";
 import JobCard from "@/app/components/JobCard";
@@ -36,16 +37,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
   return {
     title,
-    description:
-      description || `Apply for the ${job.title} position at ${job.company} on KaziSpot.`,
+    description: description || `Apply for the ${job.title} position at ${job.company} on KaziSpot.`,
     alternates: { canonical: `${SITE}/jobs/${job.id}` },
     robots: { index: true, follow: true },
-    openGraph: {
-      title,
-      description: description || undefined,
-      url: `${SITE}/jobs/${job.id}`,
-      type: "website",
-    },
+    openGraph: { title, description: description || undefined, url: `${SITE}/jobs/${job.id}`, type: "website" },
   };
 }
 
@@ -58,16 +53,11 @@ function formatDate(d?: Date | string | null) {
 
 function BulletList({ text }: { text?: string | null }) {
   if (!text) return null;
-  const items = text
-    .split("\n")
-    .map((s) => s.replace(/^[-•*\s]+/, "").trim())
-    .filter(Boolean);
+  const items = text.split("\n").map((s) => s.replace(/^[-•*\s]+/, "").trim()).filter(Boolean);
   if (items.length === 0) return null;
   return (
     <ul className="list-disc pl-5 space-y-1.5">
-      {items.map((item, i) => (
-        <li key={i} className="text-gray-700 leading-relaxed">{item}</li>
-      ))}
+      {items.map((item, i) => <li key={i} className="text-gray-700 leading-relaxed">{item}</li>)}
     </ul>
   );
 }
@@ -86,41 +76,24 @@ function buildStructuredData(job: any) {
     description: typeof job.description === "string" ? job.description : "",
     identifier: { "@type": "PropertyValue", "name": "KaziSpot Job ID", "value": job.id },
     hiringOrganization: { "@type": "Organization", "name": job.company },
-    jobLocation: {
-      "@type": "Place",
-      address: { "@type": "PostalAddress", "addressLocality": job.location || "" },
-    },
+    jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", "addressLocality": job.location || "" } },
   };
 
-  if (job.postedDate || job.createdAt) {
-    jobPosting.datePosted = new Date(job.postedDate || job.createdAt).toISOString();
-  }
-  if (job.expiresAt) {
-    jobPosting.validThrough = new Date(job.expiresAt).toISOString();
-  }
+  if (job.postedDate || job.createdAt) jobPosting.datePosted = new Date(job.postedDate || job.createdAt).toISOString();
+  if (job.expiresAt) jobPosting.validThrough = new Date(job.expiresAt).toISOString();
+  
   const employmentType = mapEmploymentType(job.employmentType);
-  if (employmentType) {
-    jobPosting.employmentType = employmentType;
-  }
-  if (job.applyUrl) {
-    jobPosting.directApply = true;
-  }
-  const isRemote = /remote|work from home/i.test(
-    `${job.location || ""} ${job.employmentType || ""}`
-  );
-  if (isRemote) {
-    jobPosting.jobLocationType = "TELECOMMUTE";
-  }
+  if (employmentType) jobPosting.employmentType = employmentType;
+  if (job.applyUrl) jobPosting.directApply = true;
+  
+  const isRemote = /remote|work from home/i.test(`${job.location || ""} ${job.employmentType || ""}`);
+  if (isRemote) jobPosting.jobLocationType = "TELECOMMUTE";
 
   return {
     "@context": "https://schema.org",
     "@graph": [
       jobPosting,
-      {
-        "@type": "Organization",
-        name: "KaziSpot",
-        url: SITE,
-      },
+      { "@type": "Organization", name: "KaziSpot", url: SITE },
       {
         "@type": "BreadcrumbList",
         itemListElement: [
@@ -136,8 +109,8 @@ function buildStructuredData(job: any) {
 export default async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const job = await getJob(id);
+  const session = await auth(); // <-- Get the session on the server
 
-  // Expired or unapproved → proper 404 (removes from index per Google guidelines)
   if (!job) {
     notFound();
   }
@@ -169,21 +142,11 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
 
   return (
     <main className="min-h-screen bg-gray-50 py-12 px-4">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildStructuredData(job)) }}
-      />
-
-      <TrackJobView
-        jobId={job.id}
-        title={job.title}
-        category={job.employmentType}
-        location={job.location}
-        employmentType={job.employmentType}
-      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildStructuredData(job)) }} />
+      
+      <TrackJobView jobId={job.id} title={job.title} category={job.employmentType} location={job.location} employmentType={job.employmentType} />
 
       <div className="max-w-3xl mx-auto">
-        {/* Breadcrumb (internal linking) */}
         <nav className="text-sm text-gray-500 mb-4" aria-label="Breadcrumb">
           <Link href="/" className="hover:text-blue-600">Home</Link>
           <span className="mx-2">/</span>
@@ -215,13 +178,15 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
           )}
 
           <div className="flex gap-4 mb-8 pb-8 border-b border-gray-200">
+            {/* PASS SESSION EMAIL HERE */}
             <ApplyWrapper 
               jobId={job.id} 
               jobTitle={job.title} 
               company={job.company} 
               employerId={job.employerId} 
               applyUrl={job.applyUrl} 
-           />
+              userEmail={session?.user?.email || null} 
+            />
           </div>
 
           <div className="mb-8">
