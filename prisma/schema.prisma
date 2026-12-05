@@ -65,10 +65,25 @@ model User {
   passwordHash  String?
   image         String?
   emailVerified DateTime?
+  role          String    @default("SEEKER")
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  profile Profile?
+  profile         Profile?
+  employerProfile EmployerProfile?
+}
+
+model EmployerProfile {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName   String
+  industry      String?
+  website       String?
+  description   String?
+  logoUrl       String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
 
 model Profile {
