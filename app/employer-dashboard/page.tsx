@@ -16,13 +16,13 @@ export default async function EmployerDashboard() {
 
   if (!user || user.role !== "EMPLOYER") redirect("/seeker-dashboard");
 
-  // Fetch jobs posted by this employer
+  // Fetch jobs strictly linked to this employer's ID
   const jobs = await prisma.job.findMany({
-    where: { company: user.employerProfile?.companyName || user.name || "" },
+    where: { employerId: user.id },
     orderBy: { createdAt: "desc" },
     include: {
       _count: {
-        select: { applications: true } // Requires the Application relation
+        select: { applications: true }
       }
     }
   });

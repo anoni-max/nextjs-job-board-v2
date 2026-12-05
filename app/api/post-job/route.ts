@@ -4,18 +4,17 @@ import { auth } from "@/lib/auth";
 
 export async function POST(req: Request) {
   try {
-    const session = await auth();
+    const session = await auth(); // Get the logged-in user
     const body = await req.json();
     
-    // Validate
     if (!body.title || !body.company || !body.applyUrl) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
     const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 30);
+    expiresAt.setDate(expiresAt.getDate() + 30); // 30 days live
 
-    // Create the job (link to user if logged in)
+    // Create the job and link it to the employer's user ID
     const newJob = await prisma.job.create({
       data: {
         title: body.title,
@@ -29,7 +28,7 @@ export async function POST(req: Request) {
         salary: body.salary,
         expiresAt,
         isApproved: false,
-        employerId: session?.user?.id || null, // <-- Link to user!
+        employerId: session?.user?.id || null, 
       },
     });
 
