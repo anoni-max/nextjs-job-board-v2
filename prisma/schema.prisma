@@ -45,6 +45,7 @@ model Job {
   skills            String?
   experienceLevel   String?
   salary            String?
+  applications      Application[]
 }
 
 model Candidate {
@@ -71,6 +72,8 @@ model User {
 
   profile         Profile?
   employerProfile EmployerProfile?
+
+  applications      Application[]
 }
 
 model EmployerProfile {
@@ -175,4 +178,18 @@ model Feedback {
   createdAt DateTime @default(now())
 
   @@index([approved])
+}
+model Application {
+  id          String   @id @default(cuid())
+  jobId       String
+  userId      String
+  status      String   @default("New")
+  coverLetter String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, userId])
 }
