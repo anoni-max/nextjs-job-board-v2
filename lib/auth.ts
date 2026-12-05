@@ -41,17 +41,32 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   callbacks: {
     async jwt({ token, user }) {
+      // 1. If user just logged in, save their ID
       if (user) {
         token.id = user.id;
-        token.role = (user as any).role;
-        token.isAdmin = user.email === process.env.ADMIN_EMAIL;
       }
+
+      // 2. ALWAYS fetch the latest role from the database
+      if (token.email) {
+        const dbUser = await prisma.user.findUnique({
+          where: { email: token.email },
+          select: { id: true, role: true }
+        });
+        if (dbUser) {
+          token.id = dbUser.id;
+          token.role = dbUser.role;
+        }
+      }
+
+      // 3. Admin check
+      token.isAdmin = token.email === process.env.ADMIN_EMAIL;
+
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
         (session.user as any).id = token.id;
-        (session.user as any).role = token.role;
+        (session.user as any).role = token.role; // <-- Guaranteed to be fresh
         (session.user as any).isAdmin = token.isAdmin === true;
       }
       return session;
