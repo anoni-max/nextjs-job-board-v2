@@ -4,26 +4,23 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { FileText, CheckCircle, Calendar, Clock } from "lucide-react";
 
-// 🚨 FORCE NEXT.JS TO NOT CACHE THIS PAGE
 export const dynamic = "force-dynamic";
 
 export default async function SeekerDashboard() {
   const session = await auth();
-  if (!session?.user?.email) redirect("/login");
+  if (!session?.user?.email) redirect("/signin");
 
   const user = await prisma.user.findUnique({
     where: { email: session.user.email },
     include: {
       applications: {
-        include: {
-          job: true,
-        },
+        include: { job: true },
         orderBy: { createdAt: "desc" },
       },
     },
   });
 
-  if (!user) redirect("/login");
+  if (!user) redirect("/signin");
 
   // Calculate stats
   const totalApplications = user.applications.length;
