@@ -1,17 +1,22 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
 
 export async function POST(req: Request) {
   try {
-    const session = await auth();
-    
-    // 1. Verify the user is logged in
-    if (!session?.user?.id) {
+    const { applicationId, status, userEmail } = await req.json();
+
+    if (!userEmail) {
       return NextResponse.json({ error: "Unauthorized. Please log in." }, { status: 401 });
     }
 
-    const { applicationId, status } = await req.json();
+    // 1. Find the employer by email
+    const user = await prisma.user.findUnique({
+      where: { email: userEmail }
+    });
+
+    if (!user) {
+      return NextResponse.json({ error: "User not found. Please log in again." }, { status: 401 });
+    }
 
     if (!applicationId || !status) {
       return NextResponse.json({ error: "Missing applicationId or status" }, { status: 400 });
@@ -27,7 +32,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Application not found" }, { status: 404 });
     }
 
-    if (application.job.employerId !== session.user.id) {
+    if (application.job.employerId !== user.id) {
       return NextResponse.json({ error: "You do not have permission to update this application" }, { status: 403 });
     }
 

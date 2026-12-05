@@ -3,7 +3,15 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 
-export default function StatusUpdate({ applicationId, currentStatus }: { applicationId: string, currentStatus: string }) {
+export default function StatusUpdate({ 
+  applicationId, 
+  currentStatus, 
+  userEmail 
+}: { 
+  applicationId: string; 
+  currentStatus: string; 
+  userEmail: string; 
+}) {
   const [status, setStatus] = useState(currentStatus);
   const [isUpdating, setIsUpdating] = useState(false);
 
@@ -13,12 +21,11 @@ export default function StatusUpdate({ applicationId, currentStatus }: { applica
       const res = await fetch("/api/apply/status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ applicationId, status: newStatus }),
+        body: JSON.stringify({ applicationId, status: newStatus, userEmail }),
       });
 
       if (res.ok) {
         setStatus(newStatus);
-        // Force a hard reload to ensure the page and stats refresh
         window.location.reload(); 
       } else {
         const err = await res.json();
@@ -41,8 +48,7 @@ export default function StatusUpdate({ applicationId, currentStatus }: { applica
           status === "Shortlisted" ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600 hover:bg-green-50 hover:text-green-700"
         }`}
       >
-        {isUpdating ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
-        Shortlist
+        {isUpdating && status !== "Shortlisted" ? <Loader2 className="w-3 h-3 animate-spin" /> : "Shortlist"}
       </button>
       
       <button 

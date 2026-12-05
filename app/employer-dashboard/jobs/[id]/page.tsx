@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, User, Mail, Calendar } from "lucide-react";
-import StatusUpdate from "@/app/components/StatusUpdate"; // <-- Corrected Path
+import StatusUpdate from "@/app/components/StatusUpdate";
 
 export default async function ViewApplicants({ params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -11,13 +11,12 @@ export default async function ViewApplicants({ params }: { params: Promise<{ id:
 
   const { id } = await params;
 
-  // Find the job by ID and ensure it belongs to the logged-in employer
   const user = await prisma.user.findUnique({ where: { email: session.user.email }});
   
   const job = await prisma.job.findFirst({
     where: { 
       id: id,
-      employerId: user?.id // Security check: Only the owner can see this
+      employerId: user?.id 
     },
     include: {
       applications: {
@@ -76,8 +75,12 @@ export default async function ViewApplicants({ params }: { params: Promise<{ id:
                 </div>
                 
                 <div className="flex flex-col items-end gap-2 mt-4 md:mt-0">
-                  {/* USING THE COMPONENT HERE */}
-                  <StatusUpdate applicationId={app.id} currentStatus={app.status} />
+                  {/* PASS THE EMAIL HERE */}
+                  <StatusUpdate 
+                    applicationId={app.id} 
+                    currentStatus={app.status} 
+                    userEmail={session.user.email} 
+                  />
                 </div>
               </div>
             ))
