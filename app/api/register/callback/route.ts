@@ -14,13 +14,13 @@ export async function GET(req: Request) {
   const company = searchParams.get("company") || "";
 
   try {
-    // Update the user's role
+    // Update the user's role, even if they already exist
     const user = await prisma.user.update({
       where: { email: session.user.email },
       data: { role },
     });
 
-    // If they are an employer, create or update their company profile
+    // If they are an employer, create/update their company profile
     if (role === "EMPLOYER" && company) {
       await prisma.employerProfile.upsert({
         where: { userId: user.id },
@@ -29,7 +29,7 @@ export async function GET(req: Request) {
       });
     }
 
-    // Redirect them to the correct dashboard
+    // Send them to the correct dashboard
     const destination = role === "EMPLOYER" ? "/employer-dashboard" : "/seeker-dashboard";
     return NextResponse.redirect(new URL(destination, req.url));
 

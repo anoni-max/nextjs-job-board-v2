@@ -77,11 +77,8 @@ model User {
 
   profile         Profile?
   employerProfile EmployerProfile?
-
-  applications      Application[]
-
-  // ... existing fields ...
-  postedJobs Job[]
+  applications    Application[]
+  postedJobs      Job[]
 }
 
 model EmployerProfile {
