@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { FileText, CheckCircle, Calendar, Clock } from "lucide-react";
 
+// 🚨 CRITICAL FIX
 export const dynamic = "force-dynamic";
 
 export default async function SeekerDashboard() {
@@ -31,13 +32,11 @@ export default async function SeekerDashboard() {
     <main className="min-h-screen bg-slate-50 py-12 px-4">
       <div className="max-w-5xl mx-auto">
         
-        {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-extrabold text-gray-900">Job Seeker Dashboard</h1>
           <p className="text-gray-500 mt-1">Welcome back, {user.name || "Job Seeker"}</p>
         </div>
 
-        {/* Stats Row */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
           <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex items-center gap-4">
             <div className="bg-blue-100 p-4 rounded-full"><FileText className="w-6 h-6 text-blue-600" /></div>
@@ -62,7 +61,6 @@ export default async function SeekerDashboard() {
           </div>
         </div>
 
-        {/* Applications List */}
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="p-6 border-b border-gray-200 flex justify-between items-center">
             <h2 className="text-xl font-bold text-gray-900">My Applications</h2>
@@ -82,7 +80,6 @@ export default async function SeekerDashboard() {
                     <h3 className="font-bold text-gray-900 text-lg">{app.job.title}</h3>
                     <p className="text-sm text-gray-500">{app.job.company} · {app.job.location}</p>
                     <div className="flex items-center gap-2 mt-2">
-                      {/* STATUS BADGE */}
                       <span className={`text-xs font-bold px-2 py-1 rounded-md ${
                         app.status === "New" ? "bg-blue-100 text-blue-700" :
                         app.status === "Shortlisted" ? "bg-green-100 text-green-700" :
