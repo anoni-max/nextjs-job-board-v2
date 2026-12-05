@@ -22,6 +22,11 @@ export default async function EmployerDashboard() {
     redirect("/signin");
   }
 
+  // 🚨 BRUTE FORCE CHECK: If you are a Seeker, you cannot be here.
+  if (user.role === "SEEKER") {
+    redirect("/seeker-dashboard");
+  }
+
   const companyName = user.employerProfile?.companyName || user.name || "";
 
   const jobs = await prisma.job.findMany({
@@ -42,7 +47,6 @@ export default async function EmployerDashboard() {
   return (
     <main className="min-h-screen bg-slate-50 py-12 px-4">
       <div className="max-w-5xl mx-auto">
-        
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
           <div>
             <h1 className="text-3xl font-extrabold text-gray-900">Employer Dashboard</h1>
@@ -104,7 +108,6 @@ export default async function EmployerDashboard() {
             </div>
           )}
         </div>
-
       </div>
     </main>
   );

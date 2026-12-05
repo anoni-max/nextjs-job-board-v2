@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { FileText, CheckCircle, Calendar, Clock } from "lucide-react";
 
-// 🚨 CRITICAL FIX
 export const dynamic = "force-dynamic";
 
 export default async function SeekerDashboard() {
@@ -23,6 +22,11 @@ export default async function SeekerDashboard() {
 
   if (!user) redirect("/signin");
 
+  // 🚨 BRUTE FORCE CHECK: If you are an Employer, you cannot be here.
+  if (user.role === "EMPLOYER") {
+    redirect("/employer-dashboard");
+  }
+
   // Calculate stats
   const totalApplications = user.applications.length;
   const shortlisted = user.applications.filter(a => a.status === "Shortlisted").length;
@@ -31,7 +35,6 @@ export default async function SeekerDashboard() {
   return (
     <main className="min-h-screen bg-slate-50 py-12 px-4">
       <div className="max-w-5xl mx-auto">
-        
         <div className="mb-8">
           <h1 className="text-3xl font-extrabold text-gray-900">Job Seeker Dashboard</h1>
           <p className="text-gray-500 mt-1">Welcome back, {user.name || "Job Seeker"}</p>
@@ -102,7 +105,6 @@ export default async function SeekerDashboard() {
             </div>
           )}
         </div>
-
       </div>
     </main>
   );
