@@ -4,16 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { useState, useEffect } from "react";
-import { Search, Users, Briefcase, BookOpen, Info, Lock, LogIn, LogOut, X, LayoutDashboard } from "lucide-react";
+import { Search, Users, Briefcase, BookOpen, Info, Lock, LogIn, LogOut, X } from "lucide-react";
 
 const findJobsMenu = [
   { label: "Browse Jobs", href: "/" },
-  { label: "Remote Jobs", href: "/?type=Remote" },
+  { label: "Remote Jobs", href: "/jobs?type=Remote" },
   { label: "Job Categories", href: "/jobs" },
 ];
 
 const jobSeekerMenu = [
-  { label: "Job Seeker Dashboard", href: "/dashboard" }, // <-- ADDED
+  { label: "Job Seeker Dashboard", href: "/dashboard" },
   { label: "My Profile", href: "/profile" },
   { label: "Jobs Matched", href: "/matches" },
   { label: "Job Alerts", href: "/alerts" },
@@ -22,7 +22,7 @@ const jobSeekerMenu = [
 
 const employerMenu = [
   { label: "Post a Job", href: "/post" },
-  { label: "Employer Dashboard", href: "/dashboard" }, // <-- POINTS TO SMART REDIRECT
+  { label: "Employer Dashboard", href: "/dashboard" },
 ];
 
 const resourcesMenu = [
@@ -119,13 +119,15 @@ export default function MobileNav() {
             <span className="mt-0.5">Employers</span>
           </button>
 
-          {/* SMART DASHBOARD LINK */}
-          {isLoggedIn && (
-            <Link href="/dashboard" className={itemCls(pathname === "/dashboard")}>
-              <LayoutDashboard className="w-5 h-5" />
-              <span className="mt-0.5">Dashboard</span>
-            </Link>
-          )}
+          <button onClick={() => toggleMenu("resources")} className={itemCls(openMenu === "resources")}>
+            <BookOpen className="w-5 h-5" />
+            <span className="mt-0.5">Resources</span>
+          </button>
+
+          <button onClick={() => toggleMenu("about")} className={itemCls(openMenu === "about")}>
+            <Info className="w-5 h-5" />
+            <span className="mt-0.5">About</span>
+          </button>
 
           {isAdmin && (
             <Link href="/admin" className={itemCls(pathname === "/admin")}>
