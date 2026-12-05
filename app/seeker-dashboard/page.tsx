@@ -2,7 +2,10 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Briefcase, Calendar, CheckCircle, Clock, FileText } from "lucide-react";
+import { FileText, CheckCircle, Calendar, Clock } from "lucide-react";
+
+// 🚨 FORCE NEXT.JS TO NOT CACHE THIS PAGE
+export const dynamic = "force-dynamic";
 
 export default async function SeekerDashboard() {
   const session = await auth();
@@ -64,8 +67,9 @@ export default async function SeekerDashboard() {
 
         {/* Applications List */}
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="p-6 border-b border-gray-200">
+          <div className="p-6 border-b border-gray-200 flex justify-between items-center">
             <h2 className="text-xl font-bold text-gray-900">My Applications</h2>
+            <Link href="/" className="text-sm font-bold text-blue-600 hover:underline">Find more jobs</Link>
           </div>
           
           {user.applications.length === 0 ? (
@@ -81,9 +85,11 @@ export default async function SeekerDashboard() {
                     <h3 className="font-bold text-gray-900 text-lg">{app.job.title}</h3>
                     <p className="text-sm text-gray-500">{app.job.company} · {app.job.location}</p>
                     <div className="flex items-center gap-2 mt-2">
+                      {/* STATUS BADGE */}
                       <span className={`text-xs font-bold px-2 py-1 rounded-md ${
                         app.status === "New" ? "bg-blue-100 text-blue-700" :
                         app.status === "Shortlisted" ? "bg-green-100 text-green-700" :
+                        app.status === "Interview Scheduled" ? "bg-purple-100 text-purple-700" :
                         app.status === "Rejected" ? "bg-red-100 text-red-700" :
                         "bg-gray-100 text-gray-700"
                       }`}>
