@@ -22,11 +22,6 @@ export default async function EmployerDashboard() {
     redirect("/signin");
   }
 
-  // If they are not an employer, and they have no employer profile, send to seeker dashboard
-  if (user.role !== "EMPLOYER" && !user.employerProfile) {
-    redirect("/seeker-dashboard");
-  }
-
   const companyName = user.employerProfile?.companyName || user.name || "";
 
   const jobs = await prisma.job.findMany({
@@ -48,7 +43,6 @@ export default async function EmployerDashboard() {
     <main className="min-h-screen bg-slate-50 py-12 px-4">
       <div className="max-w-5xl mx-auto">
         
-        {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
           <div>
             <h1 className="text-3xl font-extrabold text-gray-900">Employer Dashboard</h1>
@@ -59,7 +53,6 @@ export default async function EmployerDashboard() {
           </Link>
         </div>
 
-        {/* Stats Row */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
           <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex items-center gap-4">
             <div className="bg-blue-100 p-4 rounded-full"><Briefcase className="w-6 h-6 text-blue-600" /></div>
@@ -79,7 +72,6 @@ export default async function EmployerDashboard() {
           </div>
         </div>
 
-        {/* Job List */}
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="p-6 border-b border-gray-200">
             <h2 className="text-xl font-bold text-gray-900">Your Job Postings</h2>

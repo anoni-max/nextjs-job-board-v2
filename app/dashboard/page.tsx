@@ -2,10 +2,11 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 
+export const dynamic = "force-dynamic";
+
 export default async function DashboardRedirect() {
   const session = await auth();
   
-  // If session fails, kick to login
   if (!session?.user?.email) {
     redirect("/signin");
   }
@@ -15,7 +16,11 @@ export default async function DashboardRedirect() {
     select: { role: true }
   });
 
-  if (user?.role === "EMPLOYER") {
+  if (!user) {
+    redirect("/signin");
+  }
+
+  if (user.role === "EMPLOYER") {
     redirect("/employer-dashboard");
   } else {
     redirect("/seeker-dashboard");

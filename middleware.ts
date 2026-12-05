@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 export default auth((req) => {
   const pathname = req.nextUrl.pathname;
 
-  // 1. ADMIN PROTECTION (Keep your existing logic)
+  // 1. ADMIN PROTECTION (Your original working code)
   if (pathname.startsWith("/admin")) {
     const adminToken = req.cookies.get("admin_token")?.value;
     const tokenValid = process.env.ADMIN_TOKEN && adminToken === process.env.ADMIN_TOKEN;
@@ -23,7 +23,7 @@ export default auth((req) => {
     pathname.startsWith("/seeker-dashboard") ||
     pathname.startsWith("/dashboard")
   ) {
-    // If the user is NOT logged in via NextAuth, send them to the login page
+    // If the user is not logged in via NextAuth, send them to /signin
     if (!req.auth) {
       return NextResponse.redirect(new URL("/signin", req.url));
     }
@@ -33,7 +33,6 @@ export default auth((req) => {
 });
 
 export const config = {
-  // Match admin, employer-dashboard, seeker-dashboard, and dashboard routes
   matcher: [
     "/admin/:path*",
     "/dashboard/:path*",
