@@ -13,14 +13,21 @@ export default async function EmployerDashboard() {
     include: { employerProfile: true },
   });
 
-  // Role guard - if they are not an employer, send them to the seeker dashboard
+  // Force them to be an employer (if they aren't, send to seeker dashboard)
   if (!user || user.role !== "EMPLOYER") {
     redirect("/seeker-dashboard");
   }
 
-  // Fetch jobs strictly linked to this employer's ID
+  const companyName = user.employerProfile?.companyName || user.name || "";
+
+  // Fetch jobs: Match by employerId OR match by company name (for older jobs)
   const jobs = await prisma.job.findMany({
-    where: { employerId: user.id },
+    where: {
+      OR: [
+        { employerId: user.id },
+        { company: companyName }
+      ]
+    },
     orderBy: { createdAt: "desc" },
     include: {
       _count: {
@@ -36,7 +43,7 @@ export default async function EmployerDashboard() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
           <div>
             <h1 className="text-3xl font-extrabold text-gray-900">Employer Dashboard</h1>
-            <p className="text-gray-500 mt-1">Welcome back, {user.employerProfile?.companyName || user.name}</p>
+            <p className="text-gray-500 mt-1">Welcome back, {companyName}</p>
           </div>
           <Link href="/post" className="bg-blue-600 text-white font-bold py-3 px-6 rounded-xl hover:bg-blue-700 transition flex items-center gap-2 shadow-sm">
             <PlusCircle className="w-5 h-5" /> Post a New Job
