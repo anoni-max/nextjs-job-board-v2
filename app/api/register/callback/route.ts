@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 
 export async function GET(req: Request) {
   const session = await auth();
+  
   if (!session?.user?.email) {
     return NextResponse.redirect(new URL("/login", req.url));
   }
@@ -19,7 +20,7 @@ export async function GET(req: Request) {
       data: { role },
     });
 
-    // If they are an employer, create their company profile
+    // If they are an employer, create or update their company profile
     if (role === "EMPLOYER" && company) {
       await prisma.employerProfile.upsert({
         where: { userId: user.id },
@@ -33,6 +34,7 @@ export async function GET(req: Request) {
     return NextResponse.redirect(new URL(destination, req.url));
 
   } catch (error) {
+    console.error("Registration callback failed:", error);
     return NextResponse.redirect(new URL("/", req.url));
   }
 }
