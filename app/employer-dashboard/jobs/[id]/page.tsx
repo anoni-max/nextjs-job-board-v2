@@ -6,12 +6,18 @@ import { ArrowLeft, User, Mail, Calendar } from "lucide-react";
 
 export default async function ViewApplicants({ params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
-  if (!session?.user?.id) redirect("/login");
+  if (!session?.user?.email) redirect("/login");
 
   const { id } = await params;
 
-  const job = await prisma.job.findUnique({
-    where: { id, employerId: session.user.id },
+  // Find the job by ID and ensure it belongs to the logged-in employer
+  const user = await prisma.user.findUnique({ where: { email: session.user.email }});
+  
+  const job = await prisma.job.findFirst({
+    where: { 
+      id: id,
+      employerId: user?.id // Security check: Only the owner can see this
+    },
     include: {
       applications: {
         include: { user: true },
@@ -20,7 +26,17 @@ export default async function ViewApplicants({ params }: { params: Promise<{ id:
     }
   });
 
-  if (!job) redirect("/employer-dashboard");
+  if (!job) {
+    return (
+      <main className="min-h-screen bg-slate-50 p-8 flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">Job Not Found</h1>
+          <p className="text-gray-500 mb-4">You do not have permission to view this job, or it doesn't exist.</p>
+          <Link href="/employer-dashboard" className="text-blue-600 hover:underline">Back to Dashboard</Link>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-slate-50 py-12 px-4">
