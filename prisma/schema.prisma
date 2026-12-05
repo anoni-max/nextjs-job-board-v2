@@ -46,6 +46,11 @@ model Job {
   experienceLevel   String?
   salary            String?
   applications      Application[]
+
+  // ... existing fields ...
+  employerId String?
+  employer   User? @relation(fields: [employerId], references: [id])
+
 }
 
 model Candidate {
@@ -74,6 +79,9 @@ model User {
   employerProfile EmployerProfile?
 
   applications      Application[]
+
+  // ... existing fields ...
+  postedJobs Job[]
 }
 
 model EmployerProfile {

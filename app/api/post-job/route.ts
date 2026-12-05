@@ -1,18 +1,21 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { auth } from "@/lib/auth";
 
 export async function POST(req: Request) {
   try {
+    const session = await auth();
     const body = await req.json();
     
-    // Basic validation
+    // Validate
     if (!body.title || !body.company || !body.applyUrl) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
     const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 30); // 30 days live
+    expiresAt.setDate(expiresAt.getDate() + 30);
 
+    // Create the job (link to user if logged in)
     const newJob = await prisma.job.create({
       data: {
         title: body.title,
@@ -25,12 +28,10 @@ export async function POST(req: Request) {
         workplace: body.workplace,
         salary: body.salary,
         expiresAt,
-        isApproved: false, // <-- Saves as Pending Review!
+        isApproved: false,
+        employerId: session?.user?.id || null, // <-- Link to user!
       },
     });
-
-    // TODO: Run Gemini Duplicate Check here
-    // const isDuplicate = await checkDuplicate(newJob.title, newJob.company);
 
     return NextResponse.json({ success: true, jobId: newJob.id }, { status: 201 });
   } catch (error) {

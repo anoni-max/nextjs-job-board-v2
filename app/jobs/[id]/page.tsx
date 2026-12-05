@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import TrackJobView from "@/app/components/TrackJobView";
-import ApplyButton from "@/app/components/ApplyButton";
 import JobShareButtons from "@/app/components/JobShareButtons";
 import JobCard from "@/app/components/JobCard";
+import ApplyWrapper from "@/app/components/ApplyWrapper";
 
 export const dynamic = "force-dynamic";
 
@@ -142,7 +142,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
     notFound();
   }
 
-    const titleFirstWord = (job.title || "").split(/\s+/)[0] || "";
+  const titleFirstWord = (job.title || "").split(/\s+/)[0] || "";
   const similarJobs = await prisma.job.findMany({
     where: {
       isApproved: true,
@@ -157,31 +157,6 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
     orderBy: { createdAt: "desc" },
     take: 3,
   });
-
-
-  const url = (job.applyUrl || "").trim();
-  const email = (job.applyEmail || "").trim();
-  let href = "";
-  let label = "Apply";
-  let external = true;
-  let method: "url" | "email" | "search" = "search";
-
-  if (url) {
-    href = url.startsWith("http") ? url : `https://${url}`;
-    label = "Apply Now";
-    external = true;
-    method = "url";
-  } else if (email) {
-    href = `mailto:${email}?subject=${encodeURIComponent(`Application for ${job.title} at ${job.company}`)}`;
-    label = "Apply by Email";
-    external = false;
-    method = "email";
-  } else {
-    href = `https://www.google.com/search?q=${encodeURIComponent(`${job.title} ${job.company} jobs Kenya`)}`;
-    label = "Find Apply Link";
-    external = true;
-    method = "search";
-  }
 
   const meta: { label: string; value: string | null }[] = [
     { label: "Location", value: job.location || null },
@@ -240,13 +215,12 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
           )}
 
           <div className="flex gap-4 mb-8 pb-8 border-b border-gray-200">
-            <ApplyButton
-              href={href}
-              label={label}
-              external={external}
-              jobId={job.id}
-              title={job.title}
-              method={method}
+            <ApplyWrapper 
+              jobId={job.id} 
+              jobTitle={job.title} 
+              company={job.company} 
+              employerId={job.employerId} // Pass the employer ID
+              applyUrl={job.applyUrl}      // Pass the external URL
             />
           </div>
 
@@ -254,7 +228,6 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Share this job</p>
             <JobShareButtons url={`${SITE}/jobs/${job.id}`} job={job} />
           </div>
-
 
           {job.responsibilities ? (
             <div className="mb-8">
@@ -275,7 +248,8 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
             </div>
           ) : null}
         </div>
-                {similarJobs.length > 0 && (
+
+        {similarJobs.length > 0 && (
           <div className="mt-8">
             <h2 className="text-xl font-bold text-gray-900 mb-4">Similar Jobs</h2>
             <div className="space-y-4">
@@ -283,7 +257,6 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
             </div>
           </div>
         )}
-
       </div>
     </main>
   );
