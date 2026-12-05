@@ -11,24 +11,18 @@ export default async function DashboardRedirect() {
     redirect("/signin");
   }
 
-  // Check the role from the session first (which we just fixed)
-  const role = (session.user as any).role;
-
-  if (role === "EMPLOYER") {
-    redirect("/employer-dashboard");
-  } 
-  
-  if (role === "SEEKER") {
-    redirect("/seeker-dashboard");
-  }
-
-  // Fallback: If session role is missing, check the database
+  // 🚨 IGNORE THE TOKEN ROLE. QUERY THE DATABASE DIRECTLY.
   const user = await prisma.user.findUnique({
     where: { email: session.user.email },
     select: { role: true }
   });
 
-  if (user?.role === "EMPLOYER") {
+  if (!user) {
+    redirect("/signin");
+  }
+
+  // The database role is the absolute truth.
+  if (user.role === "EMPLOYER") {
     redirect("/employer-dashboard");
   } else {
     redirect("/seeker-dashboard");

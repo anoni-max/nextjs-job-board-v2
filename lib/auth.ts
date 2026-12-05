@@ -39,13 +39,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: {
     strategy: "jwt",
   },
-  // 🚨 THIS FIXES THE COOKIE BUG
-  useSecureCookies: false, 
+  useSecureCookies: false,
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
       }
+      
+      // 🚨 FORCE DATABASE LOOKUP ON EVERY REQUEST
       if (token.email) {
         const dbUser = await prisma.user.findUnique({
           where: { email: token.email },
@@ -53,7 +54,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         });
         if (dbUser) {
           token.id = dbUser.id;
-          token.role = dbUser.role;
+          token.role = dbUser.role; 
         }
       }
       token.isAdmin = token.email === process.env.ADMIN_EMAIL;

@@ -126,7 +126,7 @@ export default function Navbar() {
             <button
               onClick={() => signOut({ callbackUrl: "/" })}
               className="text-sm font-medium text-gray-600 border border-gray-200 px-3 py-1.5 rounded-lg hover:bg-gray-50 whitespace-nowrap"
-            >
+              >
               Sign out
             </button>
           ) : (
