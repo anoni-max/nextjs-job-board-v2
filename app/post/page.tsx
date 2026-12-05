@@ -27,10 +27,10 @@ export default function PostJob() {
     salary: "",
   });
 
-  // 1. SECURITY CHECK: Redirect to login if not authenticated
+  // Redirect to register if not logged in
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.push("/register"); // Or /login
+      router.push("/register");
     }
   }, [status, router]);
 
@@ -39,7 +39,7 @@ export default function PostJob() {
   }
 
   if (status === "unauthenticated") {
-    return null; // Will redirect via useEffect
+    return null; 
   }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -73,10 +73,16 @@ export default function PostJob() {
 
     setIsSubmitting(true);
     try {
+      // 🚨 THE FIX: We send the user's email to bypass the server cookie issue
+      const payload = {
+        ...formData,
+        userEmail: session?.user?.email, 
+      };
+
       const res = await fetch("/api/post-job", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
       
       if (res.ok) {
