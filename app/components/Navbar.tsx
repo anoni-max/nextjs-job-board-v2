@@ -4,24 +4,23 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { useState, useEffect } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, LayoutDashboard } from "lucide-react";
 
 const findJobsMenu = [
   { label: "Browse Jobs", href: "/" },
-  { label: "Remote Jobs", href: "/jobs?type=Remote" },
+  { label: "Remote Jobs", href: "/?type=Remote" },
   { label: "Job Categories", href: "/jobs" },
 ];
 
 const jobSeekerMenu = [
-  { label: "My Profile", href: "/profile" },
-  { label: "Jobs Matched", href: "/matches" },
-  { label: "Job Alerts", href: "/alerts" },
-  { label: "Career Toolkit", href: "/career-toolkit" },
+  { label: "My Dashboard", href: "/dashboard" },
+  { label: "Join Talent Pool", href: "/join-talent" },
+  { label: "Browse Talent", href: "/talent" },
 ];
 
 const employerMenu = [
   { label: "Post a Job", href: "/post" },
-  { label: "Employer Dashboard", href: "/dashboard" },
+  { label: "My Dashboard", href: "/dashboard" },
 ];
 
 const resourcesMenu = [
@@ -119,6 +118,17 @@ export default function Navbar() {
             >
               Admin
             </Link>
+          )}
+
+          {/* SMART DASHBOARD BUTTON */}
+          {isLoggedIn && (
+             <Link
+               href="/dashboard"
+               className="text-sm font-semibold text-white bg-blue-600 px-4 py-1.5 rounded-lg hover:bg-blue-700 transition flex items-center gap-1"
+             >
+               <LayoutDashboard className="w-4 h-4" />
+               Dashboard
+             </Link>
           )}
 
           {isLoggedIn ? (
