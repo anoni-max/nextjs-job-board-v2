@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X, CheckCircle2 } from "lucide-react";
+import { X, CheckCircle2, AlertCircle } from "lucide-react";
 
 export default function ApplyModal({ 
   isOpen, 
@@ -19,11 +19,13 @@ export default function ApplyModal({
   const [coverLetter, setCoverLetter] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [error, setError] = useState("");
 
   if (!isOpen) return null;
 
   const handleApply = async () => {
     setIsSubmitting(true);
+    setError("");
     try {
       const res = await fetch("/api/apply", {
         method: "POST",
@@ -31,14 +33,15 @@ export default function ApplyModal({
         body: JSON.stringify({ jobId, coverLetter }),
       });
 
+      const data = await res.json();
+
       if (res.ok) {
         setIsSuccess(true);
       } else {
-        const data = await res.json();
-        alert(data.error || "Something went wrong");
+        setError(data.error || "Something went wrong");
       }
     } catch (error) {
-      alert("Network error");
+      setError("Network error. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -64,6 +67,12 @@ export default function ApplyModal({
           <>
             <h2 className="text-2xl font-bold text-gray-900 mb-1">Apply for {jobTitle}</h2>
             <p className="text-sm text-gray-500 mb-6">at {company}</p>
+
+            {error && (
+              <div className="bg-red-50 text-red-600 p-3 rounded-lg mb-4 flex items-center gap-2 text-sm">
+                <AlertCircle className="w-4 h-4" /> {error}
+              </div>
+            )}
 
             <label className="block text-sm font-bold text-gray-700 mb-1">Cover Letter (Optional)</label>
             <textarea

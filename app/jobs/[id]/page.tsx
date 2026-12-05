@@ -219,9 +219,9 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
               jobId={job.id} 
               jobTitle={job.title} 
               company={job.company} 
-              employerId={job.employerId} // Pass the employer ID
-              applyUrl={job.applyUrl}      // Pass the external URL
-            />
+              employerId={job.employerId} 
+              applyUrl={job.applyUrl} 
+           />
           </div>
 
           <div className="mb-8">

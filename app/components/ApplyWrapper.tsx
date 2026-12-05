@@ -19,7 +19,6 @@ export default function ApplyWrapper({
 }) {
   const [isOpen, setIsOpen] = useState(false);
 
-  // If the employer has an account on KaziSpot, show the Modal
   if (employerId) {
     return (
       <>
@@ -40,7 +39,6 @@ export default function ApplyWrapper({
     );
   }
 
-  // If it's an external/scraped job, send them to the external URL
   return (
     <a 
       href={applyUrl || "#"} 
