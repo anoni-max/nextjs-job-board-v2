@@ -8,12 +8,12 @@ import { ChevronDown } from "lucide-react";
 
 const findJobsMenu = [
   { label: "Browse Jobs", href: "/" },
-  { label: "Remote Jobs", href: "/?type=Remote" },
+  { label: "Remote Jobs", href: "/jobs?type=Remote" },
   { label: "Job Categories", href: "/jobs" },
 ];
 
 const jobSeekerMenu = [
-  { label: "Job Seeker Dashboard", href: "/seeker-dashboard" }, // Direct link
+  { label: "Job Seeker Dashboard", href: "/seeker-dashboard" }, // Direct Link
   { label: "My Profile", href: "/profile" },
   { label: "Jobs Matched", href: "/matches" },
   { label: "Job Alerts", href: "/alerts" },
@@ -22,7 +22,7 @@ const jobSeekerMenu = [
 
 const employerMenu = [
   { label: "Post a Job", href: "/post" },
-  { label: "Employer Dashboard", href: "/employer-dashboard" }, // Direct link
+  { label: "Employer Dashboard", href: "/employer-dashboard" }, // Direct Link
 ];
 
 const resourcesMenu = [
@@ -48,22 +48,11 @@ function NavDropdown({ label, items }: { label: string; items: { label: string; 
       </button>
       <div className="absolute left-0 top-full pt-2 hidden group-hover:block">
         <div className="bg-white border border-gray-200 rounded-xl shadow-lg py-2 w-56 max-h-[80vh] overflow-y-auto">
-          {items.map((item) => {
-            const isExternal = item.href.startsWith("http");
-            const cls = "block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-blue-600";
-            if (isExternal) {
-              return (
-                <a key={item.label} href={item.href} target="_blank" rel="noopener noreferrer" className={cls}>
-                  {item.label}
-                </a>
-              );
-            }
-            return (
-              <Link key={item.label} href={item.href} className={cls}>
-                {item.label}
-              </Link>
-            );
-          })}
+          {items.map((item) => (
+            <Link key={item.label} href={item.href} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-blue-600">
+              {item.label}
+            </Link>
+          ))}
         </div>
       </div>
     </div>
@@ -126,7 +115,7 @@ export default function Navbar() {
             <button
               onClick={() => signOut({ callbackUrl: "/" })}
               className="text-sm font-medium text-gray-600 border border-gray-200 px-3 py-1.5 rounded-lg hover:bg-gray-50 whitespace-nowrap"
-              >
+            >
               Sign out
             </button>
           ) : (
