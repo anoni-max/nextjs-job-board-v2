@@ -9,39 +9,26 @@ export const dynamic = "force-dynamic";
 export default async function EmployerDashboard() {
   const session = await auth();
   
-  if (!session?.user?.email) {
-    redirect("/signin");
-  }
+  if (!session?.user?.email) redirect("/signin");
 
+  // 1. Fetch from database to get absolute truth
   const user = await prisma.user.findUnique({
     where: { email: session.user.email },
     include: { employerProfile: true },
   });
 
-  if (!user) {
-    redirect("/signin");
-  }
+  if (!user) redirect("/signin");
 
-  // 🚨 BRUTE FORCE CHECK: If you are a Seeker, you cannot be here.
+  // 2. The Role Guard (Server-Side)
   if (user.role === "SEEKER") {
     redirect("/seeker-dashboard");
   }
 
   const companyName = user.employerProfile?.companyName || user.name || "";
-
   const jobs = await prisma.job.findMany({
-    where: {
-      OR: [
-        { employerId: user.id },
-        { company: companyName }
-      ]
-    },
+    where: { OR: [{ employerId: user.id }, { company: companyName }] },
     orderBy: { createdAt: "desc" },
-    include: {
-      _count: {
-        select: { applications: true }
-      }
-    }
+    include: { _count: { select: { applications: true } } }
   });
 
   return (

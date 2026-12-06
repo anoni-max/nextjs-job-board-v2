@@ -22,12 +22,11 @@ export default async function SeekerDashboard() {
 
   if (!user) redirect("/signin");
 
-  // 🚨 BRUTE FORCE CHECK: If you are an Employer, you cannot be here.
+  // 2. The Role Guard (Server-Side)
   if (user.role === "EMPLOYER") {
     redirect("/employer-dashboard");
   }
 
-  // Calculate stats
   const totalApplications = user.applications.length;
   const shortlisted = user.applications.filter(a => a.status === "Shortlisted").length;
   const interviews = user.applications.filter(a => a.status === "Interview Scheduled").length;
