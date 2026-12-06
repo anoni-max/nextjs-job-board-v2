@@ -39,6 +39,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: {
     strategy: "jwt",
   },
+  useSecureCookies: false, // <--- CRITICAL FOR VERCEL
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
@@ -46,7 +47,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.role = (user as any).role;
       }
       
-      // Always fetch the latest role from the database
       if (token.email) {
         const dbUser = await prisma.user.findUnique({
           where: { email: token.email },
@@ -57,7 +57,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           token.role = dbUser.role;
         }
       }
-      
       token.isAdmin = token.email === process.env.ADMIN_EMAIL;
       return token;
     },
@@ -68,11 +67,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         (session.user as any).isAdmin = token.isAdmin === true;
       }
       return session;
-    },
-    async redirect({ url, baseUrl }) {
-      if (url.startsWith("/")) return `${baseUrl}${url}`;
-      else if (new URL(url).origin === baseUrl) return url;
-      return baseUrl;
     },
   },
   trustHost: true,
