@@ -39,18 +39,38 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: {
     strategy: "jwt",
   },
-  useSecureCookies: false, // <--- CRITICAL FOR VERCEL
+  useSecureCookies: false,
   callbacks: {
+    async signIn({ user, account }) {
+      // Create/refresh the DB row on every Google sign-in so /dashboard can find it.
+      if (account?.provider === "google" && user.email) {
+        await prisma.user.upsert({
+          where: { email: user.email },
+          update: {
+            name: user.name || undefined,
+            image: user.image || undefined,
+          },
+          create: {
+            email: user.email,
+            name: user.name || "",
+            image: user.image || null,
+            emailVerified: new Date(),
+            role: "SEEKER", // /register callback upgrades to EMPLOYER when chosen
+          },
+        });
+      }
+      return true;
+    },
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
         token.role = (user as any).role;
       }
-      
+
       if (token.email) {
         const dbUser = await prisma.user.findUnique({
           where: { email: token.email },
-          select: { id: true, role: true }
+          select: { id: true, role: true },
         });
         if (dbUser) {
           token.id = dbUser.id;
