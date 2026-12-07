@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Briefcase, Users, PlusCircle, ArrowRight } from "lucide-react";
+import RoleSwitcher from "../components/RoleSwitcher";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,8 @@ export default async function EmployerDashboard() {
             <PlusCircle className="w-5 h-5" /> Post a New Job
           </Link>
         </div>
+
+        <RoleSwitcher currentRole={user.role} />
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
           <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex items-center gap-4">
