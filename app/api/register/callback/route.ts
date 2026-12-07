@@ -4,23 +4,30 @@ import { prisma } from "@/lib/prisma";
 
 export async function GET(req: Request) {
   const session = await auth();
-  
+
   if (!session?.user?.email) {
-    return NextResponse.redirect(new URL("/login", req.url));
+    return NextResponse.redirect(new URL("/signin", req.url));
   }
 
   const { searchParams } = new URL(req.url);
-  const role = searchParams.get("role") || "SEEKER";
+  const rawRole = (searchParams.get("role") || "SEEKER").toUpperCase();
+  const role = rawRole === "EMPLOYER" ? "EMPLOYER" : "SEEKER";
   const company = searchParams.get("company") || "";
 
   try {
-    // Update the user's role, even if they already exist
-    const user = await prisma.user.update({
+    // Upsert: create the row on first Google sign-in, update role afterwards.
+    const user = await prisma.user.upsert({
       where: { email: session.user.email },
-      data: { role },
+      update: { role },
+      create: {
+        email: session.user.email,
+        name: session.user.name || "",
+        image: session.user.image || null,
+        emailVerified: new Date(),
+        role,
+      },
     });
 
-    // If they are an employer, create/update their company profile
     if (role === "EMPLOYER" && company) {
       await prisma.employerProfile.upsert({
         where: { userId: user.id },
@@ -29,12 +36,10 @@ export async function GET(req: Request) {
       });
     }
 
-    // Send them to the correct dashboard
-    const destination = role === "EMPLOYER" ? "/employer-dashboard" : "/seeker-dashboard";
-    return NextResponse.redirect(new URL(destination, req.url));
-
+    // Single source of truth: /dashboard re-reads role from DB and routes.
+    return NextResponse.redirect(new URL("/dashboard", req.url));
   } catch (error) {
     console.error("Registration callback failed:", error);
-    return NextResponse.redirect(new URL("/", req.url));
+    return NextResponse.redirect(new URL("/dashboard", req.url));
   }
 }

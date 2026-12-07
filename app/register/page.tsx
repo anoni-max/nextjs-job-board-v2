@@ -80,7 +80,7 @@ export default function Register() {
         </button>
         
         <p className="text-center text-sm mt-8 text-gray-600">
-          Already have an account? <Link href="/login" className="text-blue-600 font-bold hover:underline">Log in</Link>
+          Already have an account? <Link href="/signin" className="text-blue-600 font-bold hover:underline">Log in</Link>
         </p>
       </div>
     </main>

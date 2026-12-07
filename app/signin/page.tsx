@@ -15,7 +15,7 @@ export default function SignInPage() {
 
   async function handleGoogle() {
     setLoading(true);
-    await signIn("google", { callbackUrl: "/" });
+    await signIn("google", { callbackUrl: "/dashboard" });
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -33,7 +33,7 @@ export default function SignInPage() {
       setError("Invalid email or password");
       setLoading(false);
     } else {
-      router.push("/");
+      router.push("/dashboard");
       router.refresh();
     }
   }
@@ -112,7 +112,7 @@ export default function SignInPage() {
 
         <p className="text-center text-sm text-gray-500 mt-6">
           New to KaziSpot?{" "}
-          <Link href="/signup" className="text-blue-600 font-semibold hover:underline">
+          <Link href="/register" className="text-blue-600 font-semibold hover:underline">
             Create an account
           </Link>
         </p>
