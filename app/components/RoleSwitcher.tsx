@@ -31,7 +31,6 @@ export default function RoleSwitcher({ currentRole }: { currentRole: string }) {
         return;
       }
 
-      router.push(targetRole === "EMPLOYER" ? "/employer-dashboard" : "/seeker-dashboard");
       router.refresh();
     } catch {
       setError("Network error. Try again.");
