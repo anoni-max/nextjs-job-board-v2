@@ -2,8 +2,9 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Briefcase, Users, PlusCircle, ArrowRight, FileText, CheckCircle, Calendar, Clock } from "lucide-react";
+import { Briefcase, Users, PlusCircle, ArrowRight, FileText, CheckCircle, Calendar, Clock, Bookmark, Sparkles, Bell, UserCircle } from "lucide-react";
 import RoleSwitcher from "../components/RoleSwitcher";
+import { profileCompletion } from "@/lib/profileCompletion";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export default async function DashboardPage() {
     where: { email: session.user.email },
     include: {
       employerProfile: true,
+      profile: true,
       applications: {
         include: { job: true },
         orderBy: { createdAt: "desc" },
@@ -25,7 +27,6 @@ export default async function DashboardPage() {
   });
   if (!user) redirect("/signin");
 
-  // ==== Role-based visibility (admin bypasses the hiding) ====
   const showEmployer = isAdmin || user.role === "EMPLOYER";
   const showSeeker = isAdmin || user.role === "SEEKER";
 
@@ -37,6 +38,12 @@ export default async function DashboardPage() {
         include: { _count: { select: { applications: true } } },
       })
     : [];
+
+  const savedCount = showSeeker
+    ? await prisma.savedJob.count({ where: { userId: user.id } })
+    : 0;
+
+  const seekCompletion = profileCompletion(user.profile);
 
   const totalApplications = user.applications.length;
   const shortlisted = user.applications.filter((a) => a.status === "Shortlisted").length;
@@ -124,15 +131,36 @@ export default async function DashboardPage() {
         {/* ============ JOB SEEKER SECTION (hidden for employers) ============ */}
         {showSeeker && (
           <section>
-            <div className="mb-6">
+            <div className="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <h2 className="text-xl font-bold text-gray-900">Job Seeker</h2>
+              <Link href="/profile" className="text-blue-600 font-bold hover:underline">Complete your profile →</Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            {/* Profile completeness */}
+            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm mb-8">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="font-bold text-gray-900">Profile completeness</h3>
+                <span className="text-lg font-extrabold text-blue-600">{seekCompletion.percent}%</span>
+              </div>
+              <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${seekCompletion.percent}%` }} />
+              </div>
+              {seekCompletion.missing.length > 0 ? (
+                <p className="text-sm text-gray-500 mt-3">
+                  Add: {seekCompletion.missing.slice(0, 4).join(", ")}
+                  {seekCompletion.missing.length > 4 ? "…" : ""}
+                </p>
+              ) : (
+                <p className="text-sm text-green-600 mt-3">Great — your profile is complete! 🎉</p>
+              )}
+            </div>
+
+            {/* Stats */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
               <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex items-center gap-4">
                 <div className="bg-blue-100 p-4 rounded-full"><FileText className="w-6 h-6 text-blue-600" /></div>
                 <div>
-                  <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide">Total Applications</p>
+                  <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide">Applications</p>
                   <p className="text-3xl font-extrabold text-gray-900">{totalApplications}</p>
                 </div>
               </div>
@@ -150,18 +178,46 @@ export default async function DashboardPage() {
                   <p className="text-3xl font-extrabold text-gray-900">{interviews}</p>
                 </div>
               </div>
+              <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex items-center gap-4">
+                <div className="bg-amber-100 p-4 rounded-full"><Bookmark className="w-6 h-6 text-amber-600" /></div>
+                <div>
+                  <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide">Saved Jobs</p>
+                  <p className="text-3xl font-extrabold text-gray-900">{savedCount}</p>
+                </div>
+              </div>
             </div>
 
+            {/* Quick links */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+              <Link href="/profile" className="bg-white border border-gray-200 rounded-2xl p-4 hover:border-blue-300 transition flex flex-col items-center gap-2">
+                <UserCircle className="w-6 h-6 text-blue-600" />
+                <span className="font-bold text-gray-900 text-sm">Profile</span>
+              </Link>
+              <Link href="/saved" className="bg-white border border-gray-200 rounded-2xl p-4 hover:border-blue-300 transition flex flex-col items-center gap-2">
+                <Bookmark className="w-6 h-6 text-amber-600" />
+                <span className="font-bold text-gray-900 text-sm">Saved Jobs</span>
+              </Link>
+              <Link href="/matches" className="bg-white border border-gray-200 rounded-2xl p-4 hover:border-blue-300 transition flex flex-col items-center gap-2">
+                <Sparkles className="w-6 h-6 text-purple-600" />
+                <span className="font-bold text-gray-900 text-sm">Matches</span>
+              </Link>
+              <Link href="/alerts" className="bg-white border border-gray-200 rounded-2xl p-4 hover:border-blue-300 transition flex flex-col items-center gap-2">
+                <Bell className="w-6 h-6 text-green-600" />
+                <span className="font-bold text-gray-900 text-sm">Alerts</span>
+              </Link>
+            </div>
+
+            {/* Applications */}
             <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
               <div className="p-6 border-b border-gray-200 flex justify-between items-center">
                 <h3 className="text-lg font-bold text-gray-900">My Applications</h3>
-                <Link href="/" className="text-sm font-bold text-blue-600 hover:underline">Find more jobs</Link>
+                <Link href="/matches" className="text-sm font-bold text-blue-600 hover:underline">Find more jobs</Link>
               </div>
 
               {user.applications.length === 0 ? (
                 <div className="p-12 text-center text-gray-500">
                   <p>You haven't applied for any jobs yet.</p>
-                  <Link href="/" className="text-blue-600 font-bold hover:underline mt-2 inline-block">Find jobs</Link>
+                  <Link href="/matches" className="text-blue-600 font-bold hover:underline mt-2 inline-block">Find jobs matched to you</Link>
                 </div>
               ) : (
                 <div className="divide-y divide-gray-100">

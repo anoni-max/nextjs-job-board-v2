@@ -2,9 +2,8 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Save, ArrowLeft } from "lucide-react";
-import { useRouter } from "next/navigation";
-
+import { Save, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { profileCompletion } from "@/lib/profileCompletion";
 
 const inputCls = "w-full px-3 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 text-sm";
 
@@ -22,8 +21,6 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
-  const router = useRouter();
-
 
   const [form, setForm] = useState({
     education: "",
@@ -77,7 +74,7 @@ export default function ProfilePage() {
     })();
   }, []);
 
-   async function handleSave(e: React.FormEvent) {
+  async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     setStatus("");
@@ -89,10 +86,7 @@ export default function ProfilePage() {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        setStatus("✅ Profile saved. Finding your matches…");
-        setTimeout(() => {
-          router.push("/matches");
-        }, 800);
+        setStatus("✅ Profile saved.");
       } else {
         setStatus("❌ " + (data.error || "Failed to save."));
       }
@@ -103,8 +97,9 @@ export default function ProfilePage() {
     }
   }
 
-
   const set = (key: string, value: string | boolean) => setForm((f) => ({ ...f, [key]: value }));
+
+  const completion = profileCompletion(form);
 
   if (loading) {
     return (
@@ -117,11 +112,35 @@ export default function ProfilePage() {
   return (
     <main className="min-h-screen bg-slate-50 py-12 px-4">
       <div className="max-w-2xl mx-auto">
-        <Link href="/matches" className="text-blue-600 hover:underline mb-4 inline-flex items-center gap-2 font-medium">
-          <ArrowLeft className="w-4 h-4" /> Back to my matches
+        <Link href="/dashboard" className="text-blue-600 hover:underline mb-4 inline-flex items-center gap-2 font-medium">
+          <ArrowLeft className="w-4 h-4" /> Back to dashboard
         </Link>
         <h1 className="text-3xl font-extrabold text-gray-900 mb-2">Your Profile</h1>
-        <p className="text-gray-500 mb-8">Tell us about yourself so we can find the best jobs for you.</p>
+        <p className="text-gray-500 mb-6">Tell us about yourself so we can find the best jobs for you.</p>
+
+        {/* Completion progress */}
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 mb-6">
+          <div className="flex items-center justify-between mb-2">
+            <h2 className="font-bold text-gray-900">Profile completeness</h2>
+            <span className="text-lg font-extrabold text-blue-600">{completion.percent}%</span>
+          </div>
+          <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-blue-600 rounded-full transition-all duration-300"
+              style={{ width: `${completion.percent}%` }}
+            />
+          </div>
+          {completion.missing.length > 0 ? (
+            <p className="text-sm text-gray-500 mt-3">
+              Add: {completion.missing.slice(0, 4).join(", ")}
+              {completion.missing.length > 4 ? "…" : ""}
+            </p>
+          ) : (
+            <p className="text-sm text-green-600 mt-3 inline-flex items-center gap-1">
+              <CheckCircle2 className="w-4 h-4" /> Great — your profile is complete!
+            </p>
+          )}
+        </div>
 
         <form onSubmit={handleSave} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-5">
           <Field label="Education" hint="e.g. BSc. Electrical Engineering, University of Nairobi">
@@ -193,6 +212,12 @@ export default function ProfilePage() {
           </button>
 
           {status && <p className="text-center font-medium">{status}</p>}
+
+          {status.startsWith("✅") && (
+            <Link href="/matches" className="block text-center text-blue-600 font-bold hover:underline">
+              View your matches →
+            </Link>
+          )}
         </form>
       </div>
     </main>
