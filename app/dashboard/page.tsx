@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Briefcase, Users, PlusCircle, ArrowRight, FileText, CheckCircle, Calendar, Clock, Bookmark, Sparkles, Bell, UserCircle } from "lucide-react";
 import RoleSwitcher from "../components/RoleSwitcher";
+import RecommendedJobs from "../components/RecommendedJobs";
 import { profileCompletion } from "@/lib/profileCompletion";
 
 export const dynamic = "force-dynamic";
@@ -158,6 +159,9 @@ export default async function DashboardPage() {
                 <p className="text-sm text-green-600 mt-3">Great — your profile is complete! 🎉</p>
               )}
             </div>
+
+            {/* Recommended for you */}
+            <RecommendedJobs />
 
             {/* Stats */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
