@@ -3,22 +3,94 @@
 import { useState } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { Briefcase, User, ArrowRight } from "lucide-react";
 
-export default function Register() {
-  const [role, setRole] = useState<"SEEKER" | "EMPLOYER">("SEEKER");
-  const [companyName, setCompanyName] = useState("");
+const inputCls = "w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-slate-50 text-gray-900";
 
-  const handleGoogleRegister = () => {
-    // We pass the role and company name to the callback API
-    const callbackUrl = `/api/register/callback?role=${role}&company=${encodeURIComponent(companyName)}`;
-    signIn("google", { callbackUrl });
-  };
+export default function Register() {
+  const router = useRouter();
+  const [role, setRole] = useState<"SEEKER" | "EMPLOYER">("SEEKER");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    country: "",
+    phone: "",
+    company: "",
+    website: "",
+    industry: "",
+    description: "",
+    professionalField: "",
+    education: "",
+    preferredLocation: "",
+  });
+
+  const set = (key: string, value: string) => setForm((f) => ({ ...f, [key]: value }));
+
+  async function handleGoogleRegister() {
+    setLoading(true);
+    const callbackUrl = `/api/register/callback?role=${role}&company=${encodeURIComponent(form.company)}`;
+    await signIn("google", { callbackUrl });
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          role,
+          name: form.name,
+          email: form.email,
+          password: form.password,
+          country: form.country,
+          phone: form.phone,
+          company: form.company,
+          website: form.website,
+          industry: form.industry,
+          description: form.description,
+          professionalField: form.professionalField,
+          education: form.education,
+          preferredLocation: form.preferredLocation,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Failed to create account");
+        setLoading(false);
+        return;
+      }
+
+      const signInRes = await signIn("credentials", {
+        email: form.email,
+        password: form.password,
+        redirect: false,
+      });
+
+      if (signInRes?.error) {
+        router.push("/signin");
+      } else {
+        router.push("/dashboard");
+        router.refresh();
+      }
+    } catch (e) {
+      setError("Network error. Try again.");
+      setLoading(false);
+    }
+  }
 
   return (
     <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4 py-12">
       <div className="bg-white p-8 md:p-10 rounded-3xl shadow-xl max-w-md w-full border border-gray-100">
-        
         <div className="text-center mb-8">
           <h1 className="text-3xl font-extrabold text-gray-900 mb-2">Join KaziSpot</h1>
           <p className="text-gray-500 text-sm">Create an account to get started.</p>
@@ -27,6 +99,7 @@ export default function Register() {
         {/* Role Selection */}
         <div className="grid grid-cols-2 gap-4 mb-8">
           <button
+            type="button"
             onClick={() => setRole("SEEKER")}
             className={`flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition ${
               role === "SEEKER" ? "border-blue-600 bg-blue-50" : "border-gray-200 hover:border-gray-300"
@@ -38,6 +111,7 @@ export default function Register() {
           </button>
 
           <button
+            type="button"
             onClick={() => setRole("EMPLOYER")}
             className={`flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition ${
               role === "EMPLOYER" ? "border-blue-600 bg-blue-50" : "border-gray-200 hover:border-gray-300"
@@ -49,24 +123,102 @@ export default function Register() {
           </button>
         </div>
 
-        {/* Company Name Input (Only for Employers) */}
-        {role === "EMPLOYER" && (
-          <div className="mb-6 animate-in fade-in slide-in-from-top-2">
-            <label className="block text-sm font-bold text-gray-700 mb-2">Company Name</label>
-            <input
-              type="text"
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
-              placeholder="e.g. Safaricom"
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-slate-50"
-            />
-            <p className="text-xs text-gray-500 mt-2">You can add more company details later.</p>
-          </div>
-        )}
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Employer-only: company */}
+          {role === "EMPLOYER" && (
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-1">Company name *</label>
+              <input value={form.company} onChange={(e) => set("company", e.target.value)} required placeholder="e.g. Safaricom" className={inputCls} />
+            </div>
+          )}
 
-        {/* Google Button */}
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-1">
+              {role === "EMPLOYER" ? "Contact person's full name *" : "Full name *"}
+            </label>
+            <input value={form.name} onChange={(e) => set("name", e.target.value)} required placeholder="Your name" className={inputCls} />
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-1">
+              {role === "EMPLOYER" ? "Business email *" : "Email *"}
+            </label>
+            <input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} required placeholder="you@example.com" className={inputCls} />
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-1">Password *</label>
+            <input type="password" value={form.password} onChange={(e) => set("password", e.target.value)} required minLength={6} placeholder="At least 6 characters" className={inputCls} />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-1">Country *</label>
+              <input value={form.country} onChange={(e) => set("country", e.target.value)} required placeholder="e.g. Kenya" className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-1">Phone</label>
+              <input value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+254..." className={inputCls} />
+            </div>
+          </div>
+
+          {/* Seeker-only fields */}
+          {role === "SEEKER" && (
+            <>
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Professional field</label>
+                <input value={form.professionalField} onChange={(e) => set("professionalField", e.target.value)} placeholder="e.g. Engineering, Healthcare" className={inputCls} />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Education level</label>
+                <input value={form.education} onChange={(e) => set("education", e.target.value)} placeholder="e.g. Diploma, BSc" className={inputCls} />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Preferred job location</label>
+                <input value={form.preferredLocation} onChange={(e) => set("preferredLocation", e.target.value)} placeholder="e.g. Nairobi" className={inputCls} />
+              </div>
+            </>
+          )}
+
+          {/* Employer-only fields */}
+          {role === "EMPLOYER" && (
+            <>
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Company website</label>
+                <input value={form.website} onChange={(e) => set("website", e.target.value)} placeholder="https://..." className={inputCls} />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Industry</label>
+                <input value={form.industry} onChange={(e) => set("industry", e.target.value)} placeholder="e.g. Technology, Finance" className={inputCls} />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Company description</label>
+                <textarea value={form.description} onChange={(e) => set("description", e.target.value)} rows={3} placeholder="Briefly describe your company" className={inputCls} />
+              </div>
+            </>
+          )}
+
+          {error && <p className="text-red-500 text-sm font-medium text-center">{error}</p>}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition disabled:bg-blue-400"
+          >
+            {loading ? "Creating account..." : "Create account"}
+          </button>
+        </form>
+
+        <div className="flex items-center gap-3 my-5">
+          <div className="h-px bg-gray-200 flex-1" />
+          <span className="text-xs text-gray-400 font-medium">or</span>
+          <div className="h-px bg-gray-200 flex-1" />
+        </div>
+
         <button
+          type="button"
           onClick={handleGoogleRegister}
+          disabled={loading}
           className="w-full flex items-center justify-center gap-3 bg-white border-2 border-gray-200 text-gray-700 font-bold py-3.5 rounded-xl hover:bg-gray-50 transition shadow-sm"
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24">
@@ -78,7 +230,7 @@ export default function Register() {
           Continue with Google
           <ArrowRight className="w-4 h-4 ml-auto text-gray-400" />
         </button>
-        
+
         <p className="text-center text-sm mt-8 text-gray-600">
           Already have an account? <Link href="/signin" className="text-blue-600 font-bold hover:underline">Log in</Link>
         </p>
