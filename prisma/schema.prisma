@@ -79,6 +79,8 @@ model User {
   employerProfile EmployerProfile?
   applications    Application[]
   postedJobs      Job[]
+  cv              Cv?
+
 }
 
 model EmployerProfile {
@@ -118,6 +120,19 @@ model Profile {
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 }
+
+model Cv {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileName  String
+  mimeType  String
+  size      Int
+  data      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 
 model SavedJob {
   id        String   @id @default(cuid())

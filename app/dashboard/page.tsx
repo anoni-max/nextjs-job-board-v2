@@ -43,7 +43,11 @@ export default async function DashboardPage() {
     ? await prisma.savedJob.count({ where: { userId: user.id } })
     : 0;
 
-  const seekCompletion = profileCompletion(user.profile);
+  const hasCv = showSeeker
+    ? (await prisma.cv.findUnique({ where: { userId: user.id }, select: { id: true } })) !== null
+    : false;
+
+  const seekCompletion = profileCompletion(user.profile, { hasCv });
 
   const totalApplications = user.applications.length;
   const shortlisted = user.applications.filter((a) => a.status === "Shortlisted").length;
