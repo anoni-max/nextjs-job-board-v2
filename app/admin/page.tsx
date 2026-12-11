@@ -274,6 +274,14 @@ export default function AdminDashboard() {
               >
                 Job Ads
               </Link>
+
+              <Link
+                href="/admin/promos"
+                className="text-sm text-pink-600 hover:underline font-bold bg-pink-50 px-4 py-2 rounded-lg"
+              >
+                Promo Cards
+              </Link>
+
               <Link
                 href="/admin/feedback"
                 className="text-sm text-indigo-600 hover:underline font-bold bg-indigo-50 px-4 py-2 rounded-lg"
