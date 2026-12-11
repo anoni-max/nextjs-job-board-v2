@@ -61,7 +61,7 @@ export default function JobAdsAdmin() {
 
   async function loadAds() {
     try {
-      const res = await fetch("/api/job-ads?admin=1");
+      const res = await fetch("/api/job-ads?admin=1&type=ad");
       if (res.ok) {
         const data = await res.json();
         setAds(data.ads || []);
@@ -121,7 +121,7 @@ export default function JobAdsAdmin() {
       const res = await fetch("/api/job-ads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageData, title, caption, description, applyUrl, placement, priority, startDate, expiryDate }),
+        body: JSON.stringify({ type: "ad", imageData, title, caption, description, applyUrl, placement, priority, startDate, expiryDate }),
       });
       if (res.ok) {
         setStatus("✅ Ad added.");
@@ -297,7 +297,7 @@ export default function JobAdsAdmin() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {ads.map((ad) => (
               <div key={ad.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                <img src={ad.imageData} alt={ad.title || ad.caption || "Ad"} className="w-full h-auto bg-slate-50" />
+                {ad.imageData && <img src={ad.imageData} alt={ad.title || ad.caption || "Ad"} className="w-full h-auto bg-slate-50" />}
                 <div className="p-3 space-y-1.5 text-sm">
                   {(ad.title || ad.caption) && <p className="font-bold text-gray-900 truncate">{ad.title || ad.caption}</p>}
                   <p className="text-xs text-gray-400">
