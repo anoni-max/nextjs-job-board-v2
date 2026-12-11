@@ -8,6 +8,7 @@ import Testimonials from "./components/Testimonials";
 import FeedbackWidget from "./components/FeedbackWidget";
 import EmployerBanner from "./components/EmployerBanner";
 import TrustSection from "./components/TrustSection";
+import RegisterPromo from "./components/RegisterPromo";
 import { prisma } from "@/lib/prisma";
 import StatsHeader from "./components/StatsHeader";
 
@@ -64,6 +65,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
   return (
     <main className="min-h-screen">
       <Hero />
+      <RegisterPromo />
       <StatsHeader title="Latest Jobs" subtitle="Discover remote and local opportunities" count={activeCount} countLabel="Active Jobs" showSocialButton />
 
       <section className="max-w-3xl mx-auto px-4 py-8 scroll-mt-36" id="jobs">

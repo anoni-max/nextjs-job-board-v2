@@ -1,16 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Briefcase, User, ArrowRight } from "lucide-react";
+import { trackEvent } from "@/lib/analytics";
 
 const inputCls = "w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-slate-50 text-gray-900";
 
 export default function Register() {
   const router = useRouter();
-  const [role, setRole] = useState<"SEEKER" | "EMPLOYER">("SEEKER");
+  const [role, setRole] = useState<"SEEKER" | "EMPLOYER">(() => {
+    if (typeof window !== "undefined") {
+      const p = new URLSearchParams(window.location.search);
+      if (p.get("role") === "EMPLOYER") return "EMPLOYER";
+    }
+    return "SEEKER";
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -28,6 +35,11 @@ export default function Register() {
     education: "",
     preferredLocation: "",
   });
+
+  useEffect(() => {
+    trackEvent("register_page_view", { role });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const set = (key: string, value: string) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -79,6 +91,7 @@ export default function Register() {
       if (signInRes?.error) {
         router.push("/signin");
       } else {
+        trackEvent("register_completed", { role });
         router.push("/dashboard");
         router.refresh();
       }
@@ -124,7 +137,6 @@ export default function Register() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Employer-only: company */}
           {role === "EMPLOYER" && (
             <div>
               <label className="block text-sm font-bold text-gray-700 mb-1">Company name *</label>
@@ -162,7 +174,6 @@ export default function Register() {
             </div>
           </div>
 
-          {/* Seeker-only fields */}
           {role === "SEEKER" && (
             <>
               <div>
@@ -180,7 +191,6 @@ export default function Register() {
             </>
           )}
 
-          {/* Employer-only fields */}
           {role === "EMPLOYER" && (
             <>
               <div>
