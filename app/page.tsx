@@ -3,7 +3,6 @@ import HomeClient from "./components/HomeClient";
 import Hero from "./components/Hero";
 import JobAds from "./components/JobAds";
 import Categories from "./components/Categories";
-import CareerResources from "./components/CareerResources";
 import Testimonials from "./components/Testimonials";
 import FeedbackWidget from "./components/FeedbackWidget";
 import OpportunityBanner from "./components/OpportunityBanner";
@@ -103,7 +102,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
       <Categories />
       <OpportunityBanner />
       <JobAds />
-      <CareerResources />
       <TrustSection />
       <Testimonials />
       <FeedbackSection />
