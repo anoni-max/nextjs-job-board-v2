@@ -14,10 +14,6 @@ const findJobsMenu = [
 
 const jobSeekerMenu = [
   { label: "Job Seeker Dashboard", href: "/dashboard" },
-  { label: "My Profile", href: "/profile" },
-  { label: "Jobs Matched", href: "/matches" },
-  { label: "Job Alerts", href: "/alerts" },
-  { label: "Career Toolkit", href: "/career-toolkit" },
 ];
 
 const employerMenu = [
@@ -27,8 +23,6 @@ const employerMenu = [
 
 const resourcesMenu = [
   { label: "Blog", href: "/blog" },
-  { label: "CV Writing Tips", href: "/career-toolkit" },
-  { label: "Interview Preparation", href: "/career-toolkit" },
   { label: "Salary Guide", href: "/salary-guide" },
 ];
 
@@ -103,26 +97,17 @@ export default function Navbar() {
           </nav>
 
           {isAdmin && (
-            <Link
-              href="/admin"
-              className="text-sm font-semibold text-blue-600 border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-50 whitespace-nowrap"
-            >
+            <Link href="/admin" className="text-sm font-semibold text-blue-600 border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-50 whitespace-nowrap">
               Admin
             </Link>
           )}
 
           {isLoggedIn ? (
-            <button
-              onClick={() => signOut({ callbackUrl: "/" })}
-              className="text-sm font-medium text-gray-600 border border-gray-200 px-3 py-1.5 rounded-lg hover:bg-gray-50 whitespace-nowrap"
-            >
+            <button onClick={() => signOut({ callbackUrl: "/" })} className="text-sm font-medium text-gray-600 border border-gray-200 px-3 py-1.5 rounded-lg hover:bg-gray-50 whitespace-nowrap">
               Sign out
             </button>
           ) : (
-            <Link
-              href="/signin"
-              className="text-sm font-semibold text-gray-700 border border-gray-300 px-3 py-1.5 rounded-lg hover:bg-gray-50 whitespace-nowrap"
-            >
+            <Link href="/signin" className="text-sm font-semibold text-gray-700 border border-gray-300 px-3 py-1.5 rounded-lg hover:bg-gray-50 whitespace-nowrap">
               Sign in
             </Link>
           )}

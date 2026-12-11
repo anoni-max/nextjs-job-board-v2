@@ -2,10 +2,10 @@ import Link from "next/link";
 import { FileText, Mic, TrendingUp, Search } from "lucide-react";
 
 const resources = [
-  { label: "CV Writing Tips", href: "/career-toolkit", icon: FileText },
-  { label: "Interview Preparation", href: "/career-toolkit", icon: Mic },
-  { label: "Career Development", href: "/career-toolkit", icon: TrendingUp },
-  { label: "Job Search Advice", href: "/career-toolkit", icon: Search },
+  { label: "CV Writing Tips", href: "/dashboard?tab=toolkit", icon: FileText },
+  { label: "Interview Preparation", href: "/dashboard?tab=toolkit", icon: Mic },
+  { label: "Career Development", href: "/dashboard?tab=toolkit", icon: TrendingUp },
+  { label: "Job Search Advice", href: "/dashboard?tab=toolkit", icon: Search },
 ];
 
 export default function CareerResources() {

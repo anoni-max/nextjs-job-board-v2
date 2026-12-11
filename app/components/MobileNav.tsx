@@ -14,10 +14,6 @@ const findJobsMenu = [
 
 const jobSeekerMenu = [
   { label: "Job Seeker Dashboard", href: "/dashboard" },
-  { label: "My Profile", href: "/profile" },
-  { label: "Jobs Matched", href: "/matches" },
-  { label: "Job Alerts", href: "/alerts" },
-  { label: "Career Toolkit", href: "/career-toolkit" },
 ];
 
 const employerMenu = [
@@ -27,8 +23,6 @@ const employerMenu = [
 
 const resourcesMenu = [
   { label: "Blog", href: "/blog" },
-  { label: "CV Writing Tips", href: "/career-toolkit" },
-  { label: "Interview Preparation", href: "/career-toolkit" },
   { label: "Salary Guide", href: "/salary-guide" },
 ];
 
@@ -67,9 +61,7 @@ export default function MobileNav() {
   const activeMenu = openMenu ? menus[openMenu] : null;
 
   const itemCls = (active: boolean) =>
-    `flex flex-col items-center justify-center py-2 px-0.5 text-[9px] font-medium ${
-      active ? "text-blue-600" : "text-gray-500"
-    }`;
+    `flex flex-col items-center justify-center py-2 px-0.5 text-[9px] font-medium ${active ? "text-blue-600" : "text-gray-500"}`;
 
   return (
     <>
@@ -108,22 +100,18 @@ export default function MobileNav() {
             <Search className="w-5 h-5" />
             <span className="mt-0.5">Jobs</span>
           </button>
-
           <button onClick={() => toggleMenu("seekers")} className={itemCls(openMenu === "seekers")}>
             <Users className="w-5 h-5" />
             <span className="mt-0.5">Seekers</span>
           </button>
-
           <button onClick={() => toggleMenu("employers")} className={itemCls(openMenu === "employers")}>
             <Briefcase className="w-5 h-5" />
             <span className="mt-0.5">Employers</span>
           </button>
-
           <button onClick={() => toggleMenu("resources")} className={itemCls(openMenu === "resources")}>
             <BookOpen className="w-5 h-5" />
             <span className="mt-0.5">Resources</span>
           </button>
-
           <button onClick={() => toggleMenu("about")} className={itemCls(openMenu === "about")}>
             <Info className="w-5 h-5" />
             <span className="mt-0.5">About</span>
