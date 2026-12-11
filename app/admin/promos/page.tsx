@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, Plus, Trash2, Pencil, Eye, EyeOff, ArrowUp, ArrowDown, Wand2 } from "lucide-react";
+import ShareMenu from "@/app/components/ShareMenu";
 
 const inputCls = "w-full px-3 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 text-sm";
 
@@ -293,7 +294,7 @@ export default function PromosAdmin() {
         ) : (
           <div className="space-y-3">
             {promos.map((p, idx) => (
-              <div key={p.id} className="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-4">
+              <div key={p.id} className="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3 flex-wrap md:flex-nowrap">
                 <div className="flex flex-col gap-1">
                   <button onClick={() => move(p, -1)} disabled={idx === 0} className="p-1 text-gray-400 hover:text-gray-700 disabled:opacity-30"><ArrowUp className="w-4 h-4" /></button>
                   <button onClick={() => move(p, 1)} disabled={idx === promos.length - 1} className="p-1 text-gray-400 hover:text-gray-700 disabled:opacity-30"><ArrowDown className="w-4 h-4" /></button>
@@ -303,11 +304,14 @@ export default function PromosAdmin() {
                   <p className="font-bold text-gray-900 truncate">{p.title}</p>
                   <p className="text-xs text-gray-400">{p.icon} · priority {p.priority} · {p.buttonLabel || "no button"}</p>
                 </div>
-                <button onClick={() => toggleActive(p)} className={`text-xs font-bold px-2.5 py-1 rounded ${p.active ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
-                  {p.active ? <><Eye className="w-3.5 h-3.5 inline mr-1" />Active</> : <><EyeOff className="w-3.5 h-3.5 inline mr-1" />Inactive</>}
-                </button>
-                <button onClick={() => edit(p)} className="text-blue-600 hover:underline text-xs font-bold inline-flex items-center gap-1"><Pencil className="w-3.5 h-3.5" /> Edit</button>
-                <button onClick={() => remove(p.id)} className="text-red-600 hover:underline text-xs font-bold inline-flex items-center gap-1"><Trash2 className="w-3.5 h-3.5" /> Delete</button>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button onClick={() => toggleActive(p)} className={`text-xs font-bold px-2.5 py-1 rounded ${p.active ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
+                    {p.active ? <><Eye className="w-3.5 h-3.5 inline mr-1" />Active</> : <><EyeOff className="w-3.5 h-3.5 inline mr-1" />Inactive</>}
+                  </button>
+                  <button onClick={() => edit(p)} className="text-blue-600 hover:underline text-xs font-bold inline-flex items-center gap-1"><Pencil className="w-3.5 h-3.5" /> Edit</button>
+                  <ShareMenu url={p.applyUrl || "/register"} title={`KaziSpot — ${p.title}`} />
+                  <button onClick={() => remove(p.id)} className="text-red-600 hover:underline text-xs font-bold inline-flex items-center gap-1"><Trash2 className="w-3.5 h-3.5" /> Delete</button>
+                </div>
               </div>
             ))}
           </div>

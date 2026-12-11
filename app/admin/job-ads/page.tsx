@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowLeft, Upload, Trash2, Pencil, Eye, EyeOff } from "lucide-react";
+import ShareMenu from "@/app/components/ShareMenu";
 
 const inputCls = "w-full px-3 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 text-sm";
 
@@ -308,7 +309,7 @@ export default function JobAdsAdmin() {
                   )}
                   {ad.applyUrl && <p className="text-xs text-gray-400 break-all">{ad.applyUrl}</p>}
 
-                  <div className="flex items-center gap-2 pt-1">
+                  <div className="flex items-center gap-2 flex-wrap pt-1">
                     <button onClick={() => toggleActive(ad)} className={`text-xs font-bold px-2.5 py-1 rounded ${ad.active ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
                       {ad.active ? <Eye className="w-3.5 h-3.5 inline mr-1" /> : <EyeOff className="w-3.5 h-3.5 inline mr-1" />}
                       {ad.active ? "Active" : "Inactive"}
@@ -316,6 +317,7 @@ export default function JobAdsAdmin() {
                     <button onClick={() => editAd(ad)} className="text-xs font-bold text-blue-600 hover:underline inline-flex items-center gap-1">
                       <Pencil className="w-3.5 h-3.5" /> Edit
                     </button>
+                    <ShareMenu url={ad.applyUrl || ""} title={ad.title || ad.caption || "Featured opportunity on KaziSpot"} />
                     <button onClick={() => deleteAd(ad.id)} className="text-xs font-bold text-red-600 hover:underline inline-flex items-center gap-1 ml-auto">
                       <Trash2 className="w-3.5 h-3.5" /> Delete
                     </button>
