@@ -37,6 +37,15 @@ function toDateStr(d?: string | Date | null): string {
   return date.toISOString().slice(0, 10);
 }
 
+function adContent(ad: any): string {
+  const parts: string[] = [];
+  if (ad.title) parts.push(ad.title);
+  if (ad.caption) parts.push(ad.caption);
+  if (ad.description) parts.push(ad.description);
+  if (ad.applyUrl) parts.push(`Apply: ${ad.applyUrl}`);
+  return parts.join("\n").trim();
+}
+
 export default function JobAdsAdmin() {
   const [ads, setAds] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -317,7 +326,11 @@ export default function JobAdsAdmin() {
                     <button onClick={() => editAd(ad)} className="text-xs font-bold text-blue-600 hover:underline inline-flex items-center gap-1">
                       <Pencil className="w-3.5 h-3.5" /> Edit
                     </button>
-                    <ShareMenu url={ad.applyUrl || ""} title={ad.title || ad.caption || "Featured opportunity on KaziSpot"} />
+                    <ShareMenu
+                      url={ad.applyUrl || ""}
+                      title={ad.title || ad.caption || "Featured opportunity on KaziSpot"}
+                      content={adContent(ad)}
+                    />
                     <button onClick={() => deleteAd(ad.id)} className="text-xs font-bold text-red-600 hover:underline inline-flex items-center gap-1 ml-auto">
                       <Trash2 className="w-3.5 h-3.5" /> Delete
                     </button>

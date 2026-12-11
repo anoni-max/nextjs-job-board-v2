@@ -15,6 +15,21 @@ const ACCENT_SWATCH: Record<string, string> = {
   amber: "bg-amber-500", rose: "bg-rose-600", slate: "bg-slate-800",
 };
 
+function promoContent(p: any): string {
+  const parts: string[] = [];
+  if (p.description) parts.push(p.description);
+  const benefits = Array.isArray(p.benefits) ? p.benefits : [];
+  if (benefits.length > 0) {
+    parts.push(
+      benefits
+        .map((b: any) => `• ${b.title}${b.desc ? `: ${b.desc}` : ""}`)
+        .join("\n")
+    );
+  }
+  if (p.buttonLabel) parts.push(`Sign up: ${p.buttonLabel}`);
+  return parts.join("\n").trim();
+}
+
 export default function PromosAdmin() {
   const [promos, setPromos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -309,7 +324,11 @@ export default function PromosAdmin() {
                     {p.active ? <><Eye className="w-3.5 h-3.5 inline mr-1" />Active</> : <><EyeOff className="w-3.5 h-3.5 inline mr-1" />Inactive</>}
                   </button>
                   <button onClick={() => edit(p)} className="text-blue-600 hover:underline text-xs font-bold inline-flex items-center gap-1"><Pencil className="w-3.5 h-3.5" /> Edit</button>
-                  <ShareMenu url={p.applyUrl || "/register"} title={`KaziSpot — ${p.title}`} />
+                  <ShareMenu
+                    url={p.applyUrl || "/register"}
+                    title={`KaziSpot — ${p.title}`}
+                    content={promoContent(p)}
+                  />
                   <button onClick={() => remove(p.id)} className="text-red-600 hover:underline text-xs font-bold inline-flex items-center gap-1"><Trash2 className="w-3.5 h-3.5" /> Delete</button>
                 </div>
               </div>
