@@ -1,11 +1,27 @@
 import Link from "next/link";
-import { ShieldCheck, AlertTriangle, FileSearch, CreditCard } from "lucide-react";
+import { FileSearch, Building2, AlertTriangle, CreditCard } from "lucide-react";
 
 const items = [
-  { icon: FileSearch, title: "How we source jobs", text: "Vacancies are submitted by employers and collected from public job-alert emails." },
-  { icon: ShieldCheck, title: "How vacancies are checked", text: "Every listing is reviewed by our team before it goes live. We do not guarantee accuracy — always verify the employer." },
-  { icon: AlertTriangle, title: "Report suspicious listings", text: "Spotted something wrong? Contact us and we'll review and remove it quickly." },
-  { icon: CreditCard, title: "Never pay to get a job", text: "No legitimate employer asks for money to guarantee a job or an interview." },
+  {
+    icon: FileSearch,
+    title: "Job Listing Review",
+    text: "Every vacancy is reviewed by our team before it appears on KaziSpot.",
+  },
+  {
+    icon: Building2,
+    title: "Employer Information",
+    text: "We do not guarantee accuracy — always verify the employer and application details yourself.",
+  },
+  {
+    icon: AlertTriangle,
+    title: "Report Suspicious Jobs",
+    text: "Spotted something wrong? Report it and we'll review and remove it quickly.",
+  },
+  {
+    icon: CreditCard,
+    title: "Never Pay to Get a Job",
+    text: "No legitimate employer asks for money to guarantee a job or an interview.",
+  },
 ];
 
 export default function TrustSection() {
@@ -18,6 +34,7 @@ export default function TrustSection() {
             KaziSpot is a job discovery platform. Here&apos;s how we work to keep you safe.
           </p>
         </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {items.map((it) => (
             <div key={it.title} className="bg-white rounded-xl border border-gray-200 p-5">
@@ -27,8 +44,16 @@ export default function TrustSection() {
             </div>
           ))}
         </div>
-        <div className="text-center mt-8">
-          <Link href="/trust" className="inline-block bg-white border border-gray-300 text-gray-700 font-semibold px-6 py-2.5 rounded-lg hover:bg-slate-50 transition">
+
+        <p className="text-center text-xs text-gray-400 mt-6">
+          A reviewed job listing is not the same as a verified employer.
+        </p>
+
+        <div className="text-center mt-6">
+          <Link
+            href="/trust"
+            className="inline-block bg-white border border-gray-300 text-gray-700 font-semibold px-6 py-2.5 rounded-lg hover:bg-slate-50 transition"
+          >
             Learn more about how we work
           </Link>
         </div>

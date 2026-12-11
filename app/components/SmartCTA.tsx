@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { ArrowRight, Loader2 } from "lucide-react";
 
 type Role = "EMPLOYER" | "SEEKER";
@@ -31,52 +32,29 @@ export default function SmartCTA({
   onNavigate,
 }: SmartCTAProps) {
   const router = useRouter();
-  const [session, setSession] = useState<any | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data: session, status } = useSession();
   const [showSwitch, setShowSwitch] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [company, setCompany] = useState("");
   const [error, setError] = useState("");
 
-  const targetRole: Role =
-    role ?? (href.toUpperCase().includes("EMPLOYER") ? "EMPLOYER" : "SEEKER");
+  const targetRole: Role = role ?? (href.toUpperCase().includes("EMPLOYER") ? "EMPLOYER" : "SEEKER");
+  const currentRole = (session?.user as any)?.role as Role | undefined;
+  const isAdmin = (session?.user as any)?.isAdmin === true;
 
-  useEffect(() => {
-    let active = true;
-    fetch("/api/auth/session")
-      .then((r) => r.json())
-      .then((data) => {
-        if (!active) return;
-        setSession(data && (data.user || data.email) ? data : null);
-      })
-      .catch(() => {
-        if (active) setSession(null);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const authenticated = status === "authenticated" && !!session?.user;
+  const loading = status === "loading";
 
-  const currentRole = (session?.user?.role as Role) ?? null;
-  const isAdmin = session?.user?.isAdmin === true;
+  const arrow = showArrow ? <ArrowRight className="w-4 h-4" /> : null;
 
-  if (loading) {
-    return (
-      <button disabled className={`${className} opacity-60 cursor-wait`}>
-        <Loader2 className="w-4 h-4 animate-spin" /> Checking…
-      </button>
-    );
-  }
-
-  if (!session) {
+  // Never show a stuck "Checking…" button. While the session loads,
+  // render the guest link immediately (most visitors are guests).
+  if (loading || !authenticated) {
     return (
       <a href={href} className={className} onClick={() => onNavigate?.()}>
         {icon}
         {label}
-        {showArrow && <ArrowRight className="w-4 h-4" />}
+        {arrow}
       </a>
     );
   }
@@ -86,7 +64,7 @@ export default function SmartCTA({
       <a href={destination} className={className} onClick={() => onNavigate?.()}>
         {icon}
         {label}
-        {showArrow && <ArrowRight className="w-4 h-4" />}
+        {arrow}
       </a>
     );
   }
@@ -120,7 +98,7 @@ export default function SmartCTA({
       <button onClick={() => setShowSwitch(true)} className={className}>
         {icon}
         {label}
-        {showArrow && <ArrowRight className="w-4 h-4" />}
+        {arrow}
       </button>
 
       {showSwitch && (
@@ -135,9 +113,7 @@ export default function SmartCTA({
 
             {targetRole === "EMPLOYER" && (
               <div className="mt-4">
-                <label className="block text-sm font-bold text-gray-700 mb-1">
-                  Company name (optional)
-                </label>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Company name (optional)</label>
                 <input
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}

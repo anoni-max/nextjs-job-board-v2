@@ -15,7 +15,7 @@ import { diversifyByCompany } from "@/lib/diversify";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "KaziSpot — Find Jobs in Kenya & Worldwide | Discover Opportunities",
+  title: "KaziSpot — Find Jobs Worldwide | Discover Opportunities",
   description:
     "Explore job opportunities from companies and employers around the world. Find roles that match your skills, experience and career goals.",
 };
@@ -41,15 +41,28 @@ function timeAgo(dateInput?: Date | string | null): string {
 export default async function Home({ searchParams }: { searchParams: Promise<{ q?: string; location?: string }> }) {
   const activeWhere = { isApproved: true, rejected: false, expiresAt: { gt: new Date() } };
 
-  const [jobs, activeCount] = await Promise.all([
-    prisma.job.findMany({ where: activeWhere, orderBy: { createdAt: "desc" }, take: 3 }),
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+  const [jobs, activeCount, employerRows, recentCount] = await Promise.all([
+    prisma.job.findMany({ where: activeWhere, orderBy: { createdAt: "desc" }, take: 50 }),
     prisma.job.count({ where: activeWhere }),
+    prisma.job.groupBy({ by: ["company"], where: activeWhere }),
+    prisma.job.count({ where: { ...activeWhere, createdAt: { gte: sevenDaysAgo } } }),
   ]);
 
-  // Company diversity: distribute so the same company doesn't appear consecutively.
-  const orderedJobs = diversifyByCompany(jobs);
+  // Real, DB-backed statistics (no invented numbers).
+  const stats = [
+    { label: "Active Jobs", value: activeCount.toLocaleString() },
+    { label: "Employers", value: employerRows.length.toLocaleString() },
+    { label: "Added This Week", value: recentCount.toLocaleString() },
+  ];
 
-  const formattedJobs = orderedJobs.map((job) => ({
+  // Company diversity, then keep THREE visible jobs.
+  const orderedJobs = diversifyByCompany(jobs);
+  const visibleJobs = orderedJobs.slice(0, 3);
+
+  const formattedJobs = visibleJobs.map((job) => ({
     id: job.id,
     position: job.title,
     company: job.company,
@@ -68,10 +81,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
   return (
     <main className="min-h-screen">
       <Hero />
-      <StatsHeader title="Latest Jobs" subtitle="Discover remote and local opportunities" count={activeCount} countLabel="Active Jobs" showSocialButton />
 
-      <section className="max-w-3xl mx-auto px-4 py-8 scroll-mt-36" id="jobs">
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+      <StatsHeader
+        title="Latest Jobs"
+        subtitle="Discover remote and local opportunities"
+        stats={stats}
+        showSocialButton
+      />
+
+      <section className="max-w-6xl mx-auto px-4 py-8 scroll-mt-36" id="jobs">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
           <HomeClient jobs={formattedJobs} />
           <div className="p-5">
             <a href="/jobs" className="block w-full text-center bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition">
@@ -81,9 +100,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
         </div>
       </section>
 
-      <JobAds />
       <Categories />
       <OpportunityBanner />
+      <JobAds />
       <CareerResources />
       <TrustSection />
       <Testimonials />

@@ -5,9 +5,9 @@ import { Search, Briefcase, CheckCircle2 } from "lucide-react";
 import SmartCTA from "./SmartCTA";
 
 const seekerBenefits = [
-  "Explore available job opportunities",
-  "Discover jobs matching your interests",
+  "Explore opportunities from different employers",
   "Save interesting vacancies",
+  "Discover jobs matching your interests",
   "Manage your professional profile",
   "Organise your job search",
 ];
@@ -16,7 +16,8 @@ const employerBenefits = [
   "Advertise job vacancies",
   "Reach candidates internationally",
   "Receive and manage applications",
-  "Organise your recruitment activities",
+  "Organise recruitment activities",
+  "Manage your job listings",
 ];
 
 export default function OpportunityBanner() {
@@ -40,10 +41,10 @@ export default function OpportunityBanner() {
               <div className="w-9 h-9 md:w-11 md:h-11 rounded-xl bg-blue-100 flex items-center justify-center shrink-0">
                 <Search className="w-5 h-5 text-blue-600" />
               </div>
-              <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900">Looking for a Job?</h3>
+              <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900">Your Next Career Opportunity Starts Here</h3>
             </div>
             <p className="text-gray-600 text-sm">
-              Discover opportunities from employers around the world and take control of your career journey.
+              Discover opportunities worldwide and take control of your career journey with KaziSpot.
             </p>
 
             <ul className="mt-4 md:mt-6 space-y-2 flex-1">
@@ -56,15 +57,12 @@ export default function OpportunityBanner() {
             </ul>
 
             <div className="mt-6 md:mt-8 space-y-2.5">
-              <Link
-                href="/jobs"
-                className="flex items-center justify-center gap-2 w-full bg-blue-600 text-white font-bold py-2.5 md:py-3 rounded-xl hover:bg-blue-700 transition text-sm"
-              >
+              <Link href="/jobs" className="flex items-center justify-center gap-2 w-full bg-blue-600 text-white font-bold py-2.5 md:py-3 rounded-xl hover:bg-blue-700 transition text-sm">
                 <Search className="w-4 h-4" /> Find Jobs
               </Link>
               <SmartCTA
                 href="/register?role=SEEKER"
-                label="Create Free Job Seeker Account"
+                label="Create Free Account"
                 role="SEEKER"
                 destination="/dashboard"
                 showArrow={false}
@@ -79,10 +77,10 @@ export default function OpportunityBanner() {
               <div className="w-9 h-9 md:w-11 md:h-11 rounded-xl bg-slate-800 flex items-center justify-center shrink-0">
                 <Briefcase className="w-5 h-5 text-blue-400" />
               </div>
-              <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-white">Looking for the Right Talent?</h3>
+              <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-white">Find the Right Talent</h3>
             </div>
             <p className="text-slate-300 text-sm">
-              Reach qualified professionals and simplify your recruitment process with KaziSpot.
+              Reach professionals worldwide and simplify your recruitment process with KaziSpot.
             </p>
 
             <ul className="mt-4 md:mt-6 space-y-2 flex-1">
@@ -94,14 +92,22 @@ export default function OpportunityBanner() {
               ))}
             </ul>
 
-            <div className="mt-6 md:mt-8">
+            <div className="mt-6 md:mt-8 space-y-2.5">
               <SmartCTA
                 href="/register?role=EMPLOYER"
                 label="Post a Job"
                 role="EMPLOYER"
-                destination="/post"
+                destination="/dashboard?tab=postjob"
                 showArrow={false}
                 className="flex items-center justify-center gap-2 w-full bg-blue-600 text-white font-bold py-2.5 md:py-3 rounded-xl hover:bg-blue-700 transition text-sm"
+              />
+              <SmartCTA
+                href="/register?role=EMPLOYER"
+                label="Create Employer Account"
+                role="EMPLOYER"
+                destination="/dashboard"
+                showArrow={false}
+                className="flex items-center justify-center gap-2 w-full text-blue-400 font-semibold py-2.5 md:py-3 rounded-xl border border-slate-700 hover:bg-slate-800 transition text-sm"
               />
             </div>
           </div>

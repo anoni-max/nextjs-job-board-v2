@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { ChevronLeft, ChevronRight, Star, Quote } from "lucide-react";
+import { ChevronLeft, ChevronRight, Star, Quote, MessageCircle } from "lucide-react";
 
 export default function Testimonials() {
   const [items, setItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [hovered, setHovered] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
 
@@ -12,7 +13,8 @@ export default function Testimonials() {
     fetch("/api/feedback")
       .then((r) => r.json())
       .then((d) => setItems(d.items || []))
-      .catch(() => {});
+      .catch(() => setItems([]))
+      .finally(() => setLoading(false));
   }, []);
 
   const scrollBy = useCallback((dir: 1 | -1) => {
@@ -40,7 +42,24 @@ export default function Testimonials() {
     return () => clearInterval(id);
   }, [items.length, hovered, scrollBy]);
 
-  if (items.length === 0) return null;
+  if (loading) return null;
+
+  if (items.length === 0) {
+    return (
+      <section className="max-w-6xl mx-auto px-4 py-12">
+        <h2 className="text-2xl font-extrabold text-gray-900 text-center mb-6">
+          What People Say About KaziSpot
+        </h2>
+        <div className="max-w-xl mx-auto text-center bg-slate-50 border border-gray-200 rounded-2xl p-8">
+          <MessageCircle className="w-8 h-8 text-blue-300 mx-auto mb-2" />
+          <p className="text-gray-600">Be the first to share your experience with KaziSpot.</p>
+          <a href="#feedback" className="inline-block mt-3 text-blue-600 font-semibold hover:underline">
+            Share your feedback →
+          </a>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="max-w-6xl mx-auto px-4 py-12">

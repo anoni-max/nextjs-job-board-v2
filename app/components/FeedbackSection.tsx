@@ -45,11 +45,9 @@ export default function FeedbackSection() {
   return (
     <section className="bg-white py-16 px-4" id="feedback">
       <div className="max-w-2xl mx-auto text-center">
-        <h2 className="text-3xl font-extrabold text-gray-900 mb-3">
-          What People Say About KaziSpot
-        </h2>
+        <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-3">Share Your Experience</h2>
         <p className="text-gray-600 mb-8">
-          Your feedback matters! Share your experience with KaziSpot and help us improve our service.
+          Your feedback helps us improve KaziSpot for job seekers and employers everywhere.
         </p>
 
         <form onSubmit={handleSubmit} className="bg-slate-50 border border-gray-200 rounded-2xl p-6 text-left space-y-5">
