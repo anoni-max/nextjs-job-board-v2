@@ -13,7 +13,7 @@ const findJobsMenu = [
 ];
 
 const jobSeekerMenu = [
-  { label: "Job Seeker Dashboard", href: "/seeker-dashboard" }, // Direct Link
+  { label: "Job Seeker Dashboard", href: "/dashboard" },
   { label: "My Profile", href: "/profile" },
   { label: "Jobs Matched", href: "/matches" },
   { label: "Job Alerts", href: "/alerts" },
@@ -22,7 +22,7 @@ const jobSeekerMenu = [
 
 const employerMenu = [
   { label: "Post a Job", href: "/post" },
-  { label: "Employer Dashboard", href: "/employer-dashboard" }, // Direct Link
+  { label: "Employer Dashboard", href: "/dashboard" },
 ];
 
 const resourcesMenu = [

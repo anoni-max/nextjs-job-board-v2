@@ -6,6 +6,7 @@ import {
   Briefcase, Inbox, Users, LayoutDashboard, Target, TrendingUp, ArrowRight,
 } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
+import SmartCTA from "./SmartCTA";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   bookmark: Bookmark,
@@ -133,6 +134,9 @@ function PromoCard({ item }: { item: any }) {
   const benefits = Array.isArray(item.benefits) ? item.benefits : [];
   const href = item.applyUrl || "/register";
 
+  const targetRole = href.toUpperCase().includes("EMPLOYER") ? "EMPLOYER" : "SEEKER";
+  const buttonCls = `block w-full text-center font-bold py-2.5 px-4 rounded-lg text-sm text-white ${accent.buttonBg} ${accent.buttonHover} transition inline-flex items-center justify-center gap-2`;
+
   return (
     <div data-card className="snap-start shrink-0 w-[85%] sm:w-[60%] md:w-[45%] lg:w-[31%] bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm flex flex-col">
       <div className="p-5">
@@ -161,13 +165,13 @@ function PromoCard({ item }: { item: any }) {
       </div>
 
       <div className="p-5 pt-0 mt-auto">
-        <a
+        <SmartCTA
           href={href}
-          onClick={() => trackEvent("register_cta_click", { role: href.includes("EMPLOYER") ? "EMPLOYER" : "SEEKER" })}
-          className={`block w-full text-center font-bold py-2.5 px-4 rounded-lg text-sm text-white ${accent.buttonBg} ${accent.buttonHover} transition inline-flex items-center justify-center gap-2`}
-        >
-          {item.buttonLabel || "Create Free Account"} <ArrowRight className="w-4 h-4" />
-        </a>
+          label={item.buttonLabel || "Create Free Account"}
+          className={buttonCls}
+          role={targetRole as "EMPLOYER" | "SEEKER"}
+          onNavigate={() => trackEvent("register_cta_click", { role: targetRole })}
+        />
       </div>
     </div>
   );

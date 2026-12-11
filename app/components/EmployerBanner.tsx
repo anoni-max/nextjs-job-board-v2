@@ -1,4 +1,6 @@
-import Link from "next/link";
+"use client";
+
+import SmartCTA from "./SmartCTA";
 
 export default function EmployerBanner() {
   return (
@@ -8,9 +10,15 @@ export default function EmployerBanner() {
         <p className="text-slate-300 mt-3">
           Reach qualified candidates and promote your vacancies through KaziSpot.
         </p>
-        <Link href="/post" className="inline-block mt-6 bg-blue-600 text-white font-bold px-8 py-3 rounded-xl hover:bg-blue-700 transition">
-          Post a Job
-        </Link>
+        <div className="mt-6">
+          <SmartCTA
+            href="/register?role=EMPLOYER"
+            label="Post a Job"
+            role="EMPLOYER"
+            destination="/post"
+            className="inline-flex items-center justify-center gap-2 bg-blue-600 text-white font-bold px-8 py-3 rounded-xl hover:bg-blue-700 transition"
+          />
+        </div>
       </div>
     </section>
   );
