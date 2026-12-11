@@ -13,6 +13,7 @@ type SmartCTAProps = {
   role?: Role;
   destination?: string;
   showArrow?: boolean;
+  icon?: React.ReactNode;
   onNavigate?: () => void;
 };
 
@@ -26,6 +27,7 @@ export default function SmartCTA({
   role,
   destination = "/dashboard",
   showArrow = true,
+  icon,
   onNavigate,
 }: SmartCTAProps) {
   const router = useRouter();
@@ -72,6 +74,7 @@ export default function SmartCTA({
   if (!session) {
     return (
       <a href={href} className={className} onClick={() => onNavigate?.()}>
+        {icon}
         {label}
         {showArrow && <ArrowRight className="w-4 h-4" />}
       </a>
@@ -81,6 +84,7 @@ export default function SmartCTA({
   if (isAdmin || currentRole === targetRole) {
     return (
       <a href={destination} className={className} onClick={() => onNavigate?.()}>
+        {icon}
         {label}
         {showArrow && <ArrowRight className="w-4 h-4" />}
       </a>
@@ -114,6 +118,7 @@ export default function SmartCTA({
   return (
     <>
       <button onClick={() => setShowSwitch(true)} className={className}>
+        {icon}
         {label}
         {showArrow && <ArrowRight className="w-4 h-4" />}
       </button>

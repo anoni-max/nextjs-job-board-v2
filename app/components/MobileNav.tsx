@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { useState, useEffect } from "react";
-import { Search, Briefcase, BookOpen, Info, Lock, LogIn, LogOut, X } from "lucide-react";
+import { Search, Users, Briefcase, BookOpen, Info, Lock, LogIn, LogOut, X } from "lucide-react";
 import SmartCTA from "./SmartCTA";
 
 const findJobsMenu = [
@@ -94,9 +94,25 @@ export default function MobileNav() {
             <span className="mt-0.5">Jobs</span>
           </button>
 
-          <SmartCTA href="/register?role=SEEKER" label="Seeker" role="SEEKER" destination="/dashboard" showArrow={false} className={smartTabCls} />
+          <SmartCTA
+            href="/register?role=SEEKER"
+            label="Seeker"
+            role="SEEKER"
+            destination="/dashboard"
+            showArrow={false}
+            icon={<Users className="w-5 h-5" />}
+            className={smartTabCls}
+          />
 
-          <SmartCTA href="/register?role=EMPLOYER" label="Employer" role="EMPLOYER" destination="/dashboard" showArrow={false} className={smartTabCls} />
+          <SmartCTA
+            href="/register?role=EMPLOYER"
+            label="Employer"
+            role="EMPLOYER"
+            destination="/dashboard"
+            showArrow={false}
+            icon={<Briefcase className="w-5 h-5" />}
+            className={smartTabCls}
+          />
 
           <button onClick={() => toggleMenu("resources")} className={itemCls(openMenu === "resources")}>
             <BookOpen className="w-5 h-5" />
