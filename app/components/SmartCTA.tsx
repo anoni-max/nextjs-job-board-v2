@@ -7,11 +7,12 @@ import { ArrowRight, Loader2 } from "lucide-react";
 type Role = "EMPLOYER" | "SEEKER";
 
 type SmartCTAProps = {
-  href: string;            // where UNAUTHENTICATED users go
+  href: string;
   label: string;
   className?: string;
-  role?: Role;             // the role this action targets
-  destination?: string;    // where ALREADY-correct-role users go (default /dashboard)
+  role?: Role;
+  destination?: string;
+  showArrow?: boolean;
   onNavigate?: () => void;
 };
 
@@ -24,6 +25,7 @@ export default function SmartCTA({
   className = DEFAULT_CLASS,
   role,
   destination = "/dashboard",
+  showArrow = true,
   onNavigate,
 }: SmartCTAProps) {
   const router = useRouter();
@@ -43,7 +45,6 @@ export default function SmartCTA({
       .then((r) => r.json())
       .then((data) => {
         if (!active) return;
-        // NextAuth returns {} when unauthenticated, { user: {...} } when signed in.
         setSession(data && (data.user || data.email) ? data : null);
       })
       .catch(() => {
@@ -68,25 +69,24 @@ export default function SmartCTA({
     );
   }
 
-  // CASE A: not signed in → register / destination for guests
   if (!session) {
     return (
       <a href={href} className={className} onClick={() => onNavigate?.()}>
-        {label} <ArrowRight className="w-4 h-4" />
+        {label}
+        {showArrow && <ArrowRight className="w-4 h-4" />}
       </a>
     );
   }
 
-  // CASE B / D: already the right role, or admin → destination (never login)
   if (isAdmin || currentRole === targetRole) {
     return (
       <a href={destination} className={className} onClick={() => onNavigate?.()}>
-        {label} <ArrowRight className="w-4 h-4" />
+        {label}
+        {showArrow && <ArrowRight className="w-4 h-4" />}
       </a>
     );
   }
 
-  // CASE C: different role → explain + explicit switch (never silent)
   async function confirmSwitch() {
     setSwitching(true);
     setError("");
@@ -114,7 +114,8 @@ export default function SmartCTA({
   return (
     <>
       <button onClick={() => setShowSwitch(true)} className={className}>
-        {label} <ArrowRight className="w-4 h-4" />
+        {label}
+        {showArrow && <ArrowRight className="w-4 h-4" />}
       </button>
 
       {showSwitch && (
@@ -123,9 +124,8 @@ export default function SmartCTA({
             <h3 className="text-lg font-extrabold text-gray-900">Switch account type</h3>
             <p className="text-sm text-gray-500 mt-1">
               You are signed in as a{" "}
-              <strong>{currentRole === "EMPLOYER" ? "Employer" : "Job Seeker"}</strong>.
-              This action is for{" "}
-              <strong>{targetRole === "EMPLOYER" ? "Employer" : "Job Seeker"}</strong> accounts.
+              <strong>{currentRole === "EMPLOYER" ? "Employer" : "Job Seeker"}</strong>. This action is
+              for <strong>{targetRole === "EMPLOYER" ? "Employer" : "Job Seeker"}</strong> accounts.
             </p>
 
             {targetRole === "EMPLOYER" && (

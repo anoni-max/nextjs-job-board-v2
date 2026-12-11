@@ -4,21 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { useState, useEffect } from "react";
-import { Search, Users, Briefcase, BookOpen, Info, Lock, LogIn, LogOut, X } from "lucide-react";
+import { Search, Briefcase, BookOpen, Info, Lock, LogIn, LogOut, X } from "lucide-react";
+import SmartCTA from "./SmartCTA";
 
 const findJobsMenu = [
   { label: "Browse Jobs", href: "/" },
   { label: "Remote Jobs", href: "/jobs?type=Remote" },
   { label: "Job Categories", href: "/jobs" },
-];
-
-const jobSeekerMenu = [
-  { label: "Job Seeker Dashboard", href: "/dashboard" },
-];
-
-const employerMenu = [
-  { label: "Post a Job", href: "/post" },
-  { label: "Employer Dashboard", href: "/dashboard" },
 ];
 
 const resourcesMenu = [
@@ -35,8 +27,6 @@ const aboutMenu = [
 
 const menus: Record<string, { title: string; items: { label: string; href: string }[] }> = {
   findJobs: { title: "Find Jobs", items: findJobsMenu },
-  seekers: { title: "Job Seekers", items: jobSeekerMenu },
-  employers: { title: "Employers", items: employerMenu },
   resources: { title: "Resources", items: resourcesMenu },
   about: { title: "About", items: aboutMenu },
 };
@@ -62,6 +52,9 @@ export default function MobileNav() {
 
   const itemCls = (active: boolean) =>
     `flex flex-col items-center justify-center py-2 px-0.5 text-[9px] font-medium ${active ? "text-blue-600" : "text-gray-500"}`;
+
+  const smartTabCls =
+    "flex flex-col items-center justify-center py-2 px-0.5 text-[9px] font-medium text-gray-600";
 
   return (
     <>
@@ -100,18 +93,16 @@ export default function MobileNav() {
             <Search className="w-5 h-5" />
             <span className="mt-0.5">Jobs</span>
           </button>
-          <button onClick={() => toggleMenu("seekers")} className={itemCls(openMenu === "seekers")}>
-            <Users className="w-5 h-5" />
-            <span className="mt-0.5">Seekers</span>
-          </button>
-          <button onClick={() => toggleMenu("employers")} className={itemCls(openMenu === "employers")}>
-            <Briefcase className="w-5 h-5" />
-            <span className="mt-0.5">Employers</span>
-          </button>
+
+          <SmartCTA href="/register?role=SEEKER" label="Seeker" role="SEEKER" destination="/dashboard" showArrow={false} className={smartTabCls} />
+
+          <SmartCTA href="/register?role=EMPLOYER" label="Employer" role="EMPLOYER" destination="/dashboard" showArrow={false} className={smartTabCls} />
+
           <button onClick={() => toggleMenu("resources")} className={itemCls(openMenu === "resources")}>
             <BookOpen className="w-5 h-5" />
             <span className="mt-0.5">Resources</span>
           </button>
+
           <button onClick={() => toggleMenu("about")} className={itemCls(openMenu === "about")}>
             <Info className="w-5 h-5" />
             <span className="mt-0.5">About</span>

@@ -6,10 +6,11 @@ import Categories from "./components/Categories";
 import CareerResources from "./components/CareerResources";
 import Testimonials from "./components/Testimonials";
 import FeedbackWidget from "./components/FeedbackWidget";
-import EmployerBanner from "./components/EmployerBanner";
+import OpportunityBanner from "./components/OpportunityBanner";
 import TrustSection from "./components/TrustSection";
 import { prisma } from "@/lib/prisma";
 import StatsHeader from "./components/StatsHeader";
+import { diversifyByCompany } from "@/lib/diversify";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
     prisma.job.count({ where: activeWhere }),
   ]);
 
-  const formattedJobs = jobs.map((job) => ({
+  // Company diversity: distribute so the same company doesn't appear consecutively.
+  const orderedJobs = diversifyByCompany(jobs);
+
+  const formattedJobs = orderedJobs.map((job) => ({
     id: job.id,
     position: job.title,
     company: job.company,
@@ -79,7 +83,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
 
       <JobAds />
       <Categories />
-      <EmployerBanner />
+      <OpportunityBanner />
       <CareerResources />
       <TrustSection />
       <Testimonials />

@@ -5,20 +5,12 @@ import { useRouter } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { useState, useEffect } from "react";
 import { ChevronDown } from "lucide-react";
+import SmartCTA from "./SmartCTA";
 
 const findJobsMenu = [
   { label: "Browse Jobs", href: "/" },
   { label: "Remote Jobs", href: "/jobs?type=Remote" },
   { label: "Job Categories", href: "/jobs" },
-];
-
-const jobSeekerMenu = [
-  { label: "Job Seeker Dashboard", href: "/dashboard" },
-];
-
-const employerMenu = [
-  { label: "Post a Job", href: "/post" },
-  { label: "Employer Dashboard", href: "/dashboard" },
 ];
 
 const resourcesMenu = [
@@ -73,12 +65,12 @@ export default function Navbar() {
 
   return (
     <header className="bg-white border-b border-gray-200 sticky top-0 z-50 h-16">
-      <div className="max-w-6xl mx-auto px-4 h-full flex items-center gap-4">
+      <div className="max-w-7xl mx-auto px-4 h-full flex items-center gap-4">
         <Link href="/" className="text-xl font-extrabold text-gray-900 shrink-0">
           Kazi<span className="text-blue-600">Spot</span>
         </Link>
 
-        <form onSubmit={handleSearch} className="flex-1 min-w-0 md:flex-none md:w-64">
+        <form onSubmit={handleSearch} className="flex-1 min-w-0 md:flex-none md:w-56">
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -87,27 +79,52 @@ export default function Navbar() {
           />
         </form>
 
-        <div className="hidden md:flex items-center gap-3 ml-auto shrink-0">
-          <nav className="flex items-center gap-3">
-            <NavDropdown label="Find Jobs" items={findJobsMenu} />
-            <NavDropdown label="Job Seekers" items={jobSeekerMenu} />
-            <NavDropdown label="Employers" items={employerMenu} />
-            <NavDropdown label="Resources" items={resourcesMenu} />
-            <NavDropdown label="About" items={aboutMenu} />
-          </nav>
+        <nav className="hidden lg:flex items-center gap-3">
+          <NavDropdown label="Find Jobs" items={findJobsMenu} />
+          <NavDropdown label="Resources" items={resourcesMenu} />
+          <NavDropdown label="About" items={aboutMenu} />
+        </nav>
+
+        <div className="hidden md:flex items-center gap-2 ml-auto shrink-0">
+          <SmartCTA
+            href="/register?role=SEEKER"
+            label="Job Seeker"
+            role="SEEKER"
+            destination="/dashboard"
+            showArrow={false}
+            className="text-sm font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-100 whitespace-nowrap"
+          />
+
+          <SmartCTA
+            href="/register?role=EMPLOYER"
+            label="Employer"
+            role="EMPLOYER"
+            destination="/dashboard"
+            showArrow={false}
+            className="text-sm font-semibold text-gray-700 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-200 whitespace-nowrap"
+          />
 
           {isAdmin && (
-            <Link href="/admin" className="text-sm font-semibold text-blue-600 border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-50 whitespace-nowrap">
+            <Link
+              href="/admin"
+              className="text-sm font-semibold text-blue-600 border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-50 whitespace-nowrap"
+            >
               Admin
             </Link>
           )}
 
           {isLoggedIn ? (
-            <button onClick={() => signOut({ callbackUrl: "/" })} className="text-sm font-medium text-gray-600 border border-gray-200 px-3 py-1.5 rounded-lg hover:bg-gray-50 whitespace-nowrap">
+            <button
+              onClick={() => signOut({ callbackUrl: "/" })}
+              className="text-sm font-medium text-gray-600 border border-gray-200 px-3 py-1.5 rounded-lg hover:bg-gray-50 whitespace-nowrap"
+            >
               Sign out
             </button>
           ) : (
-            <Link href="/signin" className="text-sm font-semibold text-gray-700 border border-gray-300 px-3 py-1.5 rounded-lg hover:bg-gray-50 whitespace-nowrap">
+            <Link
+              href="/signin"
+              className="text-sm font-semibold text-gray-700 border border-gray-300 px-3 py-1.5 rounded-lg hover:bg-gray-50 whitespace-nowrap"
+            >
               Sign in
             </Link>
           )}
