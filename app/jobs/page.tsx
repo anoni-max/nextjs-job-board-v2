@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import JobsSearchForm from "@/app/components/JobsSearchForm";
 import ApplyButton from "@/app/components/ApplyButton";
+import { diversifyByCompany } from "@/lib/diversify";
 
 export const dynamic = "force-dynamic";
 
@@ -60,11 +61,12 @@ export default async function JobsPage({
   if (location) where.location = { contains: location, mode: "insensitive" };
   if (type) where.employmentType = { contains: type, mode: "insensitive" };
 
-  const orderBy = sort === "oldest" ? { createdAt: "asc" } : { createdAt: "desc" };
+  const orderBy = sort === "oldest" ? { createdAt: "asc" as const } : { createdAt: "desc" as const };
 
-  const [jobs, total, ads, featured] = await Promise.all([
-    prisma.job.findMany({ where, orderBy, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE }),
-    prisma.job.count({ where }),
+  // Fetch all matching jobs (no skip/take) so we can diversify BEFORE paginating.
+  // This avoids the same company appearing at the bottom of one page and top of the next.
+  const [allJobs, ads, featured] = await Promise.all([
+    prisma.job.findMany({ where, orderBy }),
     prisma.jobAd.findMany({
       where: {
         active: true,
@@ -80,7 +82,13 @@ export default async function JobsPage({
     prisma.job.findMany({ where: activeWhere, orderBy: { createdAt: "desc" }, take: 3 }),
   ]);
 
+  // Company diversity: reorder AFTER filters, BEFORE pagination slice.
+  const diversified = diversifyByCompany(allJobs);
+  const total = diversified.length;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const start = (page - 1) * PAGE_SIZE;
+  const jobs = diversified.slice(start, start + PAGE_SIZE);
+
   const pageNumbers = getPageNumbers(page, totalPages);
 
   function buildHref(n: number): string {
@@ -98,7 +106,6 @@ export default async function JobsPage({
       <div className="max-w-7xl mx-auto">
         <h1 className="text-3xl font-extrabold text-gray-900 mb-6">All Jobs</h1>
 
-        {/* Search + filters (full width) — now tracked */}
         <JobsSearchForm
           initialQ={p.q || ""}
           initialLocation={p.location || ""}
@@ -106,7 +113,6 @@ export default async function JobsPage({
           initialSort={p.sort || "newest"}
         />
 
-        {/* Two-column layout */}
         <div className="grid grid-cols-[minmax(0,1fr)_110px] sm:grid-cols-[minmax(0,1fr)_180px] lg:grid-cols-[minmax(0,1fr)_320px] gap-3 sm:gap-6 items-start">
           {/* LEFT: job listings */}
           <div>
