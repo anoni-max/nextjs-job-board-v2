@@ -22,6 +22,7 @@ import {
   Trash2,
   ArrowLeft,
   ShieldCheck,
+  FileText,
 } from "lucide-react";
 
 const inputCls =
@@ -260,6 +261,12 @@ export default function AdminDashboard() {
         { href: "/admin/promos", icon: Sparkles, title: "Promo Cards", desc: "Edit promotion cards" },
         { href: "/admin/quotes", icon: Quote, title: "Quote Studio", desc: "Manage testimonials" },
         { href: "/admin/feedback", icon: MessageSquare, title: "Feedback", desc: "Review user feedback" },
+      ],
+    },
+    {
+      title: "Services",
+      items: [
+        { href: "/admin/cv-revamp", icon: FileText, title: "CV Revamp", desc: "Manage CV revamp orders & packages" },
       ],
     },
     {
