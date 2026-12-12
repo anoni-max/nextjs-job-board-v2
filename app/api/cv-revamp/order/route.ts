@@ -7,15 +7,16 @@ import { notifyAdmin } from "@/lib/mail";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  let session: any = null;
-  try { session = await auth(); } catch {}
-  const userId = session?.user?.id || null;
-  const sessionEmail = session?.user?.email || null;
+  const session: any = await auth();
+  const userId = session?.user?.id;
+  const sessionEmail = session?.user?.email;
+  if (!userId || !sessionEmail) {
+    return NextResponse.json({ error: "You must be signed in to place an order" }, { status: 401 });
+  }
 
   const body = await req.json().catch(() => ({}));
 
-  const name = String(body.name || "").trim();
-  const email = String(body.email || "").trim().toLowerCase();
+  const name = String(body.name || session.user.name || "").trim();
   const packageSlug = String(body.packageSlug || "").trim();
   const targetRole = String(body.targetRole || "").trim();
   const targetCountry = String(body.targetCountry || "").trim();
@@ -26,10 +27,12 @@ export async function POST(req: Request) {
   const mimeType = String(body.mimeType || "").trim();
   const data = String(body.data || "");
 
-  if (!name || !email || !packageSlug) {
-    return NextResponse.json({ error: "name, email and package are required" }, { status: 400 });
+  if (!name || !packageSlug) {
+    return NextResponse.json({ error: "name and package are required" }, { status: 400 });
   }
-  if (!consent) return NextResponse.json({ error: "Consent is required" }, { status: 400 });
+  if (!consent) {
+    return NextResponse.json({ error: "Consent is required" }, { status: 400 });
+  }
   if (!data || !fileName || !mimeType) {
     return NextResponse.json({ error: "Please attach your CV" }, { status: 400 });
   }
@@ -38,12 +41,19 @@ export async function POST(req: Request) {
   }
 
   let size: number;
-  try { size = Buffer.from(data, "base64").length; }
-  catch { return NextResponse.json({ error: "Invalid file data" }, { status: 400 }); }
-  if (size > CV_MAX_SIZE) return NextResponse.json({ error: "File too large (max 5 MB)" }, { status: 400 });
+  try {
+    size = Buffer.from(data, "base64").length;
+  } catch {
+    return NextResponse.json({ error: "Invalid file data" }, { status: 400 });
+  }
+  if (size > CV_MAX_SIZE) {
+    return NextResponse.json({ error: "File too large (max 5 MB)" }, { status: 400 });
+  }
 
   const pkg = await prisma.cvRevampPackage.findUnique({ where: { slug: packageSlug } });
-  if (!pkg || !pkg.active) return NextResponse.json({ error: "Selected package is unavailable" }, { status: 400 });
+  if (!pkg || !pkg.active) {
+    return NextResponse.json({ error: "Selected package is unavailable" }, { status: 400 });
+  }
 
   const reference = generateReference();
 
@@ -52,10 +62,10 @@ export async function POST(req: Request) {
       reference,
       userId,
       name,
-      email: sessionEmail || email,
+      email: sessionEmail, // authoritative: from session, never client
       packageId: pkg.id,
       packageName: pkg.name,
-      priceCents: pkg.priceCents, // never trust client price
+      priceCents: pkg.priceCents,
       currency: pkg.currency,
       targetRole: targetRole || null,
       targetCountry: targetCountry || null,
@@ -75,7 +85,7 @@ export async function POST(req: Request) {
 
   await notifyAdmin(
     `New CV Revamp order ${reference}`,
-    `Customer: ${name} <${order.email}>\nPackage: ${pkg.name}\nTarget role: ${targetRole || "—"}\n\nReview at /admin/cv-revamp`
+    `Customer: ${name} <${sessionEmail}>\nPackage: ${pkg.name}\nTarget role: ${targetRole || "—"}\n\nReview at /admin/cv-revamp`
   ).catch(() => {});
 
   return NextResponse.json({ success: true, reference: order.reference }, { status: 201 });

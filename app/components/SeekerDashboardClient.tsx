@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LayoutGrid, UserCircle, Sparkles, Bookmark, Bell, Briefcase } from "lucide-react";
+import { LayoutGrid, UserCircle, Sparkles, Bookmark, Bell, Briefcase, FileText } from "lucide-react";
 import OverviewSection from "./OverviewSection";
 import ProfileSection from "./ProfileSection";
 import MatchesSection from "./MatchesSection";
 import SavedJobsSection from "./SavedJobsSection";
 import AlertsSection from "./AlertsSection";
 import ToolkitSection from "./ToolkitSection";
+import CvRevampOrdersSection from "./CvRevampOrdersSection";
 
 const TABS = [
   { key: "overview", label: "Overview", icon: LayoutGrid },
@@ -17,6 +18,7 @@ const TABS = [
   { key: "saved", label: "Saved Jobs", icon: Bookmark },
   { key: "alerts", label: "Job Alerts", icon: Bell },
   { key: "toolkit", label: "Career Toolkit", icon: Briefcase },
+  { key: "cvrevamp", label: "CV Revamp", icon: FileText },
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
@@ -110,6 +112,7 @@ export default function SeekerDashboardClient({
         {tab === "saved" && <SavedJobsSection />}
         {tab === "alerts" && <AlertsSection />}
         {tab === "toolkit" && <ToolkitSection />}
+        {tab === "cvrevamp" && <CvRevampOrdersSection />}
       </div>
     </div>
   );

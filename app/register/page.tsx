@@ -11,6 +11,17 @@ const inputCls = "w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:rin
 
 export default function Register() {
   const router = useRouter();
+
+  // Read callbackUrl once (e.g. sent by /signin when a visitor wants CV Revamp)
+  const [callbackUrl] = useState(() => {
+    if (typeof window !== "undefined") {
+      const p = new URLSearchParams(window.location.search);
+      const cb = p.get("callbackUrl");
+      if (cb) return decodeURIComponent(cb);
+    }
+    return "/dashboard";
+  });
+
   const [role, setRole] = useState<"SEEKER" | "EMPLOYER">(() => {
     if (typeof window !== "undefined") {
       const p = new URLSearchParams(window.location.search);
@@ -45,8 +56,17 @@ export default function Register() {
 
   async function handleGoogleRegister() {
     setLoading(true);
-    const callbackUrl = `/api/register/callback?role=${role}&company=${encodeURIComponent(form.company)}`;
-    await signIn("google", { callbackUrl });
+    if (role === "EMPLOYER") {
+      // Keep employer role wiring; return to the original destination afterwards.
+      const callback =
+        `/api/register/callback?role=EMPLOYER&company=${encodeURIComponent(form.company)}` +
+        `&returnTo=${encodeURIComponent(callbackUrl)}`;
+      await signIn("google", { callbackUrl: callback });
+    } else {
+      // Job Seeker: NextAuth's Google sign-in already creates a SEEKER account.
+      // Go straight to the intended destination (e.g. /cv-revamp/order?package=basic).
+      await signIn("google", { callbackUrl });
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -89,10 +109,10 @@ export default function Register() {
       });
 
       if (signInRes?.error) {
-        router.push("/signin");
+        router.push(`/signin?callbackUrl=${encodeURIComponent(callbackUrl)}`);
       } else {
         trackEvent("register_completed", { role });
-        router.push("/dashboard");
+        router.push(callbackUrl);
         router.refresh();
       }
     } catch (e) {
@@ -242,7 +262,13 @@ export default function Register() {
         </button>
 
         <p className="text-center text-sm mt-8 text-gray-600">
-          Already have an account? <Link href="/signin" className="text-blue-600 font-bold hover:underline">Log in</Link>
+          Already have an account?{" "}
+          <Link
+            href={callbackUrl !== "/dashboard" ? `/signin?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/signin"}
+            className="text-blue-600 font-bold hover:underline"
+          >
+            Log in
+          </Link>
         </p>
       </div>
     </main>

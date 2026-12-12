@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { formatPrice } from "@/lib/cvrevamp";
+import { formatPrice, formatDelivery } from "@/lib/cvrevamp";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +53,9 @@ export default async function CvRevampPage() {
               <h3 className="text-xl font-semibold">{p.name}</h3>
               <p className="text-sm text-gray-600 mt-1">{p.description}</p>
               <p className="text-3xl font-extrabold my-4">{formatPrice(p.priceCents, p.currency)}</p>
+              <p className="text-sm text-gray-500 -mt-2 mb-4">
+                ⏱ Delivery: {formatDelivery(p.deliveryHours)}
+              </p>
               <ul className="text-sm text-gray-700 space-y-2 flex-1">
                 {p.includes.split("\n").filter(Boolean).map((line, i) => (
                   <li key={i}>• {line}</li>
@@ -62,7 +65,7 @@ export default async function CvRevampPage() {
                 href={`/cv-revamp/order?package=${p.slug}`}
                 className="mt-6 block text-center rounded-lg bg-gray-900 px-4 py-2.5 text-white font-medium hover:bg-gray-800"
               >
-                Choose {p.name}
+                Get Started
               </Link>
             </div>
           ))}

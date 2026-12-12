@@ -19,6 +19,27 @@ export const ALLOWED_CV_TYPES = [
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ];
 
+// Customer-visible, ordered progress (Cancelled is an end state, not in the flow)
+export const ORDER_FLOW: string[] = [
+  "Pending",
+  "Awaiting Payment",
+  "Paid",
+  "In Progress",
+  "Under Review",
+  "Completed",
+  "Delivered",
+];
+
+export const ORDER_FLOW_LABELS: Record<string, string> = {
+  "Pending": "Order Submitted",
+  "Awaiting Payment": "Awaiting Payment",
+  "Paid": "Payment Confirmed",
+  "In Progress": "In Progress",
+  "Under Review": "Under Review",
+  "Completed": "Completed",
+  "Delivered": "Delivered",
+};
+
 export function generateReference(): string {
   const d = new Date();
   const stamp =
@@ -36,6 +57,13 @@ export function formatPrice(cents: number, currency: string): string {
   })} ${currency}`;
 }
 
+export function formatDelivery(hours: number): string {
+  if (!hours || hours <= 0) return "On request";
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"}`;
+  const days = Math.round(hours / 24);
+  return `${days} business day${days === 1 ? "" : "s"}`;
+}
+
 function safeDecode(s: string): string {
   try {
     return decodeURIComponent(s);
@@ -50,22 +78,14 @@ export function getAdminToken(req: Request): string | null {
   return m ? safeDecode(m[1].trim()) : null;
 }
 
+// Legacy hard check — new routes prefer lib/adminAuth.ts `isAdmin`
 export function isAdminRequest(req: Request): boolean {
   const token = getAdminToken(req);
-  if (!token) return false;
-
   const expected = (process.env.ADMIN_TOKEN || "").trim();
-
-  // If ADMIN_TOKEN is not configured (e.g. local dev), accept the cookie's
-  // existence — exactly what middleware.ts does for /admin/*.
-  if (!expected) return true;
-
-  // If it IS configured (e.g. production), require an exact match.
+  if (!expected || !token) return false;
   return token === expected;
 }
 
-
-// Customer-safe shape: never includes file bytes or internal admin fields
 export const CUSTOMER_ORDER_SELECT = {
   id: true,
   reference: true,
@@ -83,7 +103,6 @@ export const CUSTOMER_ORDER_SELECT = {
   coverLetterFileName: true,
 } as const;
 
-// Admin list/detail: everything except the big file blobs
 export const ADMIN_ORDER_SELECT = {
   id: true,
   reference: true,

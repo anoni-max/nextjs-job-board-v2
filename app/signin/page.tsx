@@ -14,16 +14,26 @@ export default function SignInPage() {
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // If already signed in, never show the login form — go straight to the dashboard.
+  // Read callbackUrl once (e.g. sent by /cv-revamp/order before auth)
+  const [callbackUrl] = useState(() => {
+    if (typeof window !== "undefined") {
+      const p = new URLSearchParams(window.location.search);
+      const cb = p.get("callbackUrl");
+      if (cb) return decodeURIComponent(cb);
+    }
+    return "/dashboard";
+  });
+
+  // If already signed in, never show the login form — go to the intended destination.
   useEffect(() => {
     if (status === "authenticated") {
-      router.replace("/dashboard");
+      router.replace(callbackUrl);
     }
-  }, [status, router]);
+  }, [status, callbackUrl, router]);
 
   async function handleGoogle() {
     setLoading(true);
-    await signIn("google", { callbackUrl: "/dashboard" });
+    await signIn("google", { callbackUrl });
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -41,7 +51,7 @@ export default function SignInPage() {
       setError("Invalid email or password");
       setLoading(false);
     } else {
-      router.push("/dashboard");
+      router.push(callbackUrl);
       router.refresh();
     }
   }
@@ -128,7 +138,10 @@ export default function SignInPage() {
 
         <p className="text-center text-sm text-gray-500 mt-6">
           New to KaziSpot?{" "}
-          <Link href="/register" className="text-blue-600 font-semibold hover:underline">
+          <Link
+            href={callbackUrl !== "/dashboard" ? `/register?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/register"}
+            className="text-blue-600 font-semibold hover:underline"
+          >
             Create an account
           </Link>
         </p>
