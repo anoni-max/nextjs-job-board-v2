@@ -78,6 +78,8 @@ model User {
   applications    Application[]
   postedJobs      Job[]
   cv              Cv?
+  cvRevampOrders CvRevampOrder[]
+
 }
 
 model EmployerProfile {
@@ -216,4 +218,88 @@ model Application {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([jobId, userId])
+}
+
+model CvRevampPackage {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  name          String
+  description   String
+  includes      String // newline-separated list of what's included
+  priceCents    Int
+  currency      String   @default("KES")
+  deliveryHours Int      @default(72)
+  sortOrder     Int      @default(0)
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  orders CvRevampOrder[]
+}
+
+model CvRevampOrder {
+  id               String   @id @default(cuid())
+  reference        String   @unique
+  userId           String?
+  user             User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name             String
+  email            String
+  packageId        String?
+  package          CvRevampPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  packageName      String
+  priceCents       Int
+  currency         String   @default("KES")
+
+  targetRole       String?
+  targetCountry    String?
+  linkedin         String?
+  instructions     String?
+  consentGiven     Boolean  @default(false)
+  consentAt        DateTime?
+
+  cvFileName       String
+  cvMimeType       String
+  cvSize           Int
+  cvData           String
+
+  status           String   @default("Pending")
+  paymentStatus    String   @default("Unpaid")
+  paymentReference String?
+  paidAt           DateTime?
+  paidBy           String?
+  internalNotes    String?
+  assignedTo       String?
+
+  revisedFileName     String?
+  revisedMimeType     String?
+  revisedSize         Int?
+  revisedData         String?
+  coverLetterFileName String?
+  coverLetterMimeType String?
+  coverLetterSize     Int?
+  coverLetterData     String?
+
+  deliveredAt   DateTime?
+  cancelledAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  events CvRevampEvent[]
+
+  @@index([email])
+  @@index([userId])
+  @@index([status])
+  @@index([paymentStatus])
+}
+
+model CvRevampEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     CvRevampOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type      String
+  note      String?
+  actor     String?
+  createdAt DateTime @default(now())
+
+  @@index([orderId, createdAt])
 }

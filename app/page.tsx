@@ -10,6 +10,7 @@ import TrustSection from "./components/TrustSection";
 import { prisma } from "@/lib/prisma";
 import StatsHeader from "./components/StatsHeader";
 import { diversifyByCompany } from "@/lib/diversify";
+import CvRevampBanner from "./components/CvRevampBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -99,6 +100,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
         </div>
       </section>
 
+      <CvRevampBanner />
       <Categories />
       <OpportunityBanner />
       <JobAds />
