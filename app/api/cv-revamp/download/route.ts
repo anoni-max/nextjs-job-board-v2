@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
-import { isAdminRequest } from "@/lib/cvrevamp";
+import { isAdmin } from "@/lib/adminAuth";
 
 export const dynamic = "force-dynamic";
 
@@ -15,10 +15,12 @@ export async function POST(req: Request) {
   if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 });
 
   let session: any = null;
-  try { session = await auth(); } catch {}
+  try {
+    session = await auth();
+  } catch {}
   const userId = session?.user?.id || null;
 
-  const admin = isAdminRequest(req);
+  const admin = await isAdmin(req);
   const isOwner = !!userId && order.userId === userId;
   const isGuestOwner = order.userId === null && email === order.email;
 
@@ -30,10 +32,21 @@ export async function POST(req: Request) {
   let mimeType: string | null = null;
   let data: string | null = null;
 
-  if (file === "cv") { fileName = order.cvFileName; mimeType = order.cvMimeType; data = order.cvData; }
-  else if (file === "revised") { fileName = order.revisedFileName; mimeType = order.revisedMimeType; data = order.revisedData; }
-  else if (file === "coverLetter") { fileName = order.coverLetterFileName; mimeType = order.coverLetterMimeType; data = order.coverLetterData; }
-  else return NextResponse.json({ error: "Unknown file" }, { status: 400 });
+  if (file === "cv") {
+    fileName = order.cvFileName;
+    mimeType = order.cvMimeType;
+    data = order.cvData;
+  } else if (file === "revised") {
+    fileName = order.revisedFileName;
+    mimeType = order.revisedMimeType;
+    data = order.revisedData;
+  } else if (file === "coverLetter") {
+    fileName = order.coverLetterFileName;
+    mimeType = order.coverLetterMimeType;
+    data = order.coverLetterData;
+  } else {
+    return NextResponse.json({ error: "Unknown file" }, { status: 400 });
+  }
 
   if (!data) return NextResponse.json({ error: "File not ready yet" }, { status: 404 });
 

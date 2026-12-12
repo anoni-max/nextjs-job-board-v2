@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { isAdminRequest, ADMIN_ORDER_SELECT } from "@/lib/cvrevamp";
+import { isAdmin } from "@/lib/adminAuth";
+import { ADMIN_ORDER_SELECT } from "@/lib/cvrevamp";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  if (!isAdminRequest(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await isAdmin(req))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const url = new URL(req.url);
   const q = url.searchParams.get("q") || "";
   const status = url.searchParams.get("status") || "";

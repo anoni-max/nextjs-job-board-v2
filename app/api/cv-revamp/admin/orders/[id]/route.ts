@@ -1,19 +1,18 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
+import { isAdmin } from "@/lib/adminAuth";
 import {
-  isAdminRequest, CV_STATUSES, PAYMENT_STATUSES,
-  ADMIN_ORDER_DETAIL_SELECT, ADMIN_ORDER_SELECT,
+  CV_STATUSES,
+  PAYMENT_STATUSES,
+  ADMIN_ORDER_DETAIL_SELECT,
 } from "@/lib/cvrevamp";
 import { sendMail } from "@/lib/mail";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request, context: { params: Promise<{ id: string }> }) {
-  if (!isAdminRequest(req)) {
-    // also allow a NextAuth admin session
-    const session: any = await auth().catch(() => null);
-    if (!session?.user?.isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await isAdmin(req))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { id } = await context.params;
   const order = await prisma.cvRevampOrder.findUnique({
@@ -25,7 +24,9 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
 }
 
 export async function PATCH(req: Request, context: { params: Promise<{ id: string }> }) {
-  if (!isAdminRequest(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await isAdmin(req))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   const { id } = await context.params;
   const body = await req.json().catch(() => ({}));
 
@@ -37,7 +38,9 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
   let emailToSend: { subject: string; text: string } | null = null;
 
   if (body.status && body.status !== order.status) {
-    if (!CV_STATUSES.includes(body.status)) return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+    if (!CV_STATUSES.includes(body.status)) {
+      return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+    }
     data.status = body.status;
     if (body.status === "Cancelled") data.cancelledAt = order.cancelledAt ?? new Date();
     if (body.status === "Delivered") {
@@ -51,7 +54,9 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
   }
 
   if (body.paymentStatus && body.paymentStatus !== order.paymentStatus) {
-    if (!PAYMENT_STATUSES.includes(body.paymentStatus)) return NextResponse.json({ error: "Invalid payment status" }, { status: 400 });
+    if (!PAYMENT_STATUSES.includes(body.paymentStatus)) {
+      return NextResponse.json({ error: "Invalid payment status" }, { status: 400 });
+    }
     data.paymentStatus = body.paymentStatus;
     if (body.paymentStatus === "Paid" && order.paymentStatus !== "Paid") {
       // duplicate-payment guard: only set paidAt once
