@@ -47,13 +47,23 @@ function safeDecode(s: string): string {
 export function getAdminToken(req: Request): string | null {
   const cookie = req.headers.get("cookie") || "";
   const m = cookie.match(/(?:^|;\s*)admin_token=([^;]+)/);
-  return m ? safeDecode(m[1]) : null;
+  return m ? safeDecode(m[1].trim()) : null;
 }
 
 export function isAdminRequest(req: Request): boolean {
   const token = getAdminToken(req);
-  return !!token && token === process.env.ADMIN_TOKEN;
+  if (!token) return false;
+
+  const expected = (process.env.ADMIN_TOKEN || "").trim();
+
+  // If ADMIN_TOKEN is not configured (e.g. local dev), accept the cookie's
+  // existence — exactly what middleware.ts does for /admin/*.
+  if (!expected) return true;
+
+  // If it IS configured (e.g. production), require an exact match.
+  return token === expected;
 }
+
 
 // Customer-safe shape: never includes file bytes or internal admin fields
 export const CUSTOMER_ORDER_SELECT = {
