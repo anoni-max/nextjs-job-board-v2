@@ -1,16 +1,11 @@
-import { auth } from "@/lib/auth";
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import AdminShell from "@/app/components/admin/AdminShell";
 
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const session = await auth();
-  
-  // Protect the admin route
-  const isAdminEmail = session?.user?.email === process.env.ADMIN_EMAIL;
-  const adminTokenValid = false; // You can add your cookie check here if needed
+export const metadata: Metadata = {
+  title: "Admin Centre | KaziSpot",
+  robots: { index: false, follow: false },
+};
 
-  if (!isAdminEmail && !adminTokenValid) {
-    redirect("/signin");
-  }
-
-  return <>{children}</>;
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  return <AdminShell>{children}</AdminShell>;
 }

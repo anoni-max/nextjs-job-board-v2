@@ -8,7 +8,7 @@ import { markdownToHtml } from "@/lib/markdown";
 
 const statusOptions = ["Draft", "In Review", "Scheduled", "Published", "Archived"];
 
-export default function BlogEditor({ id }: { id?: string }) {
+export default function BlogEditor({ id, initialAi = false }: { id?: string; initialAi?: boolean }) {
   const router = useRouter();
   const [loading, setLoading] = useState(!!id);
   const [saving, setSaving] = useState(false);
@@ -29,6 +29,11 @@ export default function BlogEditor({ id }: { id?: string }) {
   const [aiOpen, setAiOpen] = useState(false);
   const [ai, setAi] = useState({ topic: "", audience: "", category: "", location: "Worldwide", length: "medium", keywords: "", tone: "professional", extra: "" });
   const [generating, setGenerating] = useState(false);
+
+    useEffect(() => {
+    if (initialAi) setAiOpen(true);
+  }, [initialAi]);
+
 
   async function loadCategories() {
     const r = await fetch("/api/blog/categories");
