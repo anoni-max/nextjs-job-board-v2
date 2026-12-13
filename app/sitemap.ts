@@ -15,6 +15,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/post`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.7 },
     { url: `${baseUrl}/career-toolkit`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.6 },
     { url: `${baseUrl}/trust`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.4 },
+    { url: `${baseUrl}/blog`, lastModified: new Date(), changeFrequency: "daily", priority: 0.7 },
+    { url: `${baseUrl}/cv-revamp`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.7 },
   ];
 
   let jobUrls: MetadataRoute.Sitemap = [];
@@ -33,5 +35,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error("sitemap: failed to fetch jobs", e);
   }
 
-  return [...staticPages, ...jobUrls];
+  let blogUrls: MetadataRoute.Sitemap = [];
+  try {
+    const posts = await prisma.blogPost.findMany({
+      // Only published articles are indexed — drafts/scheduled/archived are excluded here
+      where: { status: "Published", publishedAt: { not: null } },
+      select: { slug: true, updatedAt: true },
+    });
+    blogUrls = posts.map((p) => ({
+      url: `${baseUrl}/blog/${p.slug}`,
+      lastModified: p.updatedAt ?? new Date(),
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
+    }));
+  } catch (e) {
+    console.error("sitemap: failed to fetch blog posts", e);
+  }
+
+  return [...staticPages, ...jobUrls, ...blogUrls];
 }
