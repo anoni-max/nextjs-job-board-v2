@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Download,
   MessageCircle,
+  Share2,
   Copy,
   Check,
   Upload,
@@ -63,7 +64,7 @@ function svgToPng(svg: string, width: number, height: number): Promise<string> {
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("no ctx");
+        if (!ctx) throw new Error("no canvas context");
         ctx.drawImage(img, 0, 0, width, height);
         URL.revokeObjectURL(url);
         resolve(canvas.toDataURL("image/png"));
@@ -80,16 +81,27 @@ function svgToPng(svg: string, width: number, height: number): Promise<string> {
   });
 }
 
+async function dataUrlToFile(dataUrl: string, filename: string): Promise<File> {
+  const res = await fetch(dataUrl);
+  const blob = await res.blob();
+  return new File([blob], filename, { type: "image/png" });
+}
+
+function canShareFiles(files: File[]): boolean {
+  return typeof navigator !== "undefined" && !!navigator.canShare && navigator.canShare({ files });
+}
+
 export default function PosterStudio({ id }: { id: string }) {
   const [job, setJob] = useState<any | null>(null);
   const [error, setError] = useState("");
   const [format, setFormat] = useState<PosterFormatKey>("portrait");
   const [background, setBackground] = useState<PosterBackground>("light");
-  const [heading, setHeading] = useState("NEW JOB ALERT");
+  const [heading, setHeading] = useState("WE ARE HIRING");
   const [bgImage, setBgImage] = useState<string | null>(null);
   const [logo, setLogo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState<"caption" | "link" | null>(null);
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -142,7 +154,7 @@ export default function PosterStudio({ id }: { id: string }) {
       const f = e.target.files?.[0];
       if (!f) return;
       if (f.size > 2 * 1024 * 1024) {
-        alert("Image too large (max 2 MB)");
+        setNotice("Image too large (max 2 MB)");
         return;
       }
       const reader = new FileReader();
@@ -151,18 +163,95 @@ export default function PosterStudio({ id }: { id: string }) {
     };
   }
 
-  async function downloadPng() {
-    if (!job || !svg) return;
-    setBusy(true);
+  async function downloadPng(): Promise<boolean> {
+    if (!job || !svg) return false;
     try {
       const size = POSTER_FORMATS[format];
       const png = await svgToPng(svg, size.width, size.height);
       const a = document.createElement("a");
       a.href = png;
-      a.download = `kazi-${slugify(job.title)}-${format}.png`;
+      a.download = `we-are-hiring-${slugify(job.title)}-${format}.png`;
       a.click();
+      return true;
     } catch {
-      alert("Could not generate PNG in this browser. Try another browser or screenshot the preview.");
+      setNotice("Could not generate PNG in this browser.");
+      return false;
+    }
+  }
+
+  async function sharePoster() {
+    if (!job || !svg) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      const size = POSTER_FORMATS[format];
+      const png = await svgToPng(svg, size.width, size.height);
+      const file = await dataUrlToFile(png, `we-are-hiring-${slugify(job.title)}.png`);
+
+      if (canShareFiles([file])) {
+        await navigator.share({ files: [file], title: job.title, text: caption });
+        setNotice("Poster shared ✓");
+      } else if (navigator.share) {
+        await navigator.share({ title: job.title, text: caption, url: link });
+        await downloadPng();
+        setNotice("Link shared. Your browser can't attach images — the poster has also been downloaded.");
+      } else {
+        const ok = await downloadPng();
+        setNotice(ok ? "Sharing not supported — the poster has been downloaded." : "Sharing not supported in this browser.");
+      }
+    } catch (e: any) {
+      if (e?.name !== "AbortError") setNotice("Sharing cancelled or unavailable.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function shareWhatsApp() {
+    if (!job || !svg) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      const size = POSTER_FORMATS[format];
+      const png = await svgToPng(svg, size.width, size.height);
+      const file = await dataUrlToFile(png, `we-are-hiring-${slugify(job.title)}.png`);
+
+      if (canShareFiles([file])) {
+        await navigator.share({ files: [file], text: caption });
+        setNotice("Poster shared ✓");
+      } else {
+        await downloadPng();
+        try { await navigator.clipboard.writeText(caption); } catch {}
+        window.open(`https://wa.me/?text=${safeEncode(caption)}`, "_blank");
+        setNotice("Poster downloaded & caption copied. WhatsApp links can't carry images — attach the downloaded poster inside WhatsApp.");
+      }
+    } catch (e: any) {
+      if (e?.name !== "AbortError") setNotice("WhatsApp sharing unavailable.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function shareFacebook() {
+    if (!job || !svg) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      await downloadPng();
+      window.open(`https://www.facebook.com/sharer/sharer.php?u=${safeEncode(link)}`, "_blank");
+      setNotice("Poster downloaded. Facebook doesn't accept image uploads via link — attach the downloaded poster in your Facebook post.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function shareLinkedIn() {
+    if (!job || !svg) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      await downloadPng();
+      window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${safeEncode(link)}`, "_blank");
+      setNotice("Poster downloaded. LinkedIn doesn't accept image uploads via link — upload the downloaded poster in your LinkedIn post.");
     } finally {
       setBusy(false);
     }
@@ -175,7 +264,7 @@ export default function PosterStudio({ id }: { id: string }) {
       setCopied(kind);
       setTimeout(() => setCopied(null), 1500);
     } catch {
-      alert("Copy failed — please copy manually.");
+      setNotice("Copy failed — please copy manually.");
     }
   }
 
@@ -193,11 +282,6 @@ export default function PosterStudio({ id }: { id: string }) {
   if (!job) {
     return <div className="p-8 text-slate-500">Loading job…</div>;
   }
-
-  const shareUrl = link;
-  const wa = `https://wa.me/?text=${safeEncode(caption)}`;
-  const fb = `https://www.facebook.com/sharer/sharer.php?u=${safeEncode(shareUrl)}`;
-  const lk = `https://www.linkedin.com/sharing/share-offsite/?url=${safeEncode(shareUrl)}`;
 
   const inputCls = "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500";
 
@@ -233,7 +317,7 @@ export default function PosterStudio({ id }: { id: string }) {
 
           <div>
             <label className="text-xs font-medium text-slate-500">Heading</label>
-            <input className={inputCls} value={heading} onChange={(e) => setHeading(e.target.value)} maxLength={20} />
+            <input className={inputCls} value={heading} onChange={(e) => setHeading(e.target.value)} maxLength={24} />
           </div>
 
           <div>
@@ -280,42 +364,67 @@ export default function PosterStudio({ id }: { id: string }) {
             />
           </div>
 
+          {notice && (
+            <div className="mt-4 rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
+              {notice}
+            </div>
+          )}
+
           <div className="mt-5 flex flex-wrap gap-2">
+            <button
+              onClick={sharePoster}
+              disabled={busy}
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+            >
+              <Share2 className="w-4 h-4" /> {busy ? "Working…" : "Share Poster"}
+            </button>
             <button
               onClick={downloadPng}
               disabled={busy}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
             >
-              <Download className="w-4 h-4" /> {busy ? "Generating…" : "Download PNG"}
+              <Download className="w-4 h-4" /> Download PNG
             </button>
-            <a target="_blank" rel="noopener noreferrer" href={wa}
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-600">
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              onClick={shareWhatsApp}
+              disabled={busy}
+              className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-3.5 py-2 text-sm font-medium text-white hover:bg-emerald-600 disabled:opacity-50"
+            >
               <MessageCircle className="w-4 h-4" /> WhatsApp
-            </a>
-            <a target="_blank" rel="noopener noreferrer" href={fb}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">
+            </button>
+            <button
+              onClick={shareFacebook}
+              disabled={busy}
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+            >
               <FacebookIcon className="w-4 h-4" /> Facebook
-            </a>
-            <a target="_blank" rel="noopener noreferrer" href={lk}
-              className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-800">
+            </button>
+            <button
+              onClick={shareLinkedIn}
+              disabled={busy}
+              className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-50"
+            >
               <LinkedinIcon className="w-4 h-4" /> LinkedIn
-            </a>
+            </button>
           </div>
 
           <div className="mt-5">
             <label className="text-xs font-medium text-slate-500">Share caption</label>
-            <textarea readOnly value={caption} rows={7}
+            <textarea readOnly value={caption} rows={6}
               className="mt-1 w-full rounded-lg border border-slate-200 p-3 text-sm text-slate-700 bg-slate-50" />
             <div className="mt-2 flex flex-wrap gap-2">
               <button onClick={() => copy("caption")}
                 className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white">
                 {copied === "caption" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                {copied === "caption" ? "Copied" : "Copy caption"}
+                {copied === "caption" ? "Copied" : "Copy Caption"}
               </button>
               <button onClick={() => copy("link")}
                 className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-xs font-medium text-slate-700">
                 {copied === "link" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                {copied === "link" ? "Copied" : "Copy link"}
+                {copied === "link" ? "Copied" : "Copy Job Link"}
               </button>
             </div>
           </div>
