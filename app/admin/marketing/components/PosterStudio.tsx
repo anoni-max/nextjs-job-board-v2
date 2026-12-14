@@ -6,8 +6,6 @@ import {
   ArrowLeft,
   Download,
   MessageCircle,
-  Facebook,
-  Linkedin,
   Copy,
   Check,
   Upload,
@@ -24,6 +22,22 @@ import {
   safeEncode,
 } from "@/lib/jobPoster";
 import type { PosterFormatKey, PosterBackground } from "@/lib/jobPoster";
+
+function FacebookIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5 3.66 9.15 8.44 9.94v-7.03H7.9v-2.9h2.54V9.85c0-2.5 1.49-3.89 3.77-3.89 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56v1.88h2.78l-.44 2.9h-2.34V22c4.78-.79 8.44-4.94 8.44-9.94z" />
+    </svg>
+  );
+}
+
+function LinkedinIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M20.45 20.45h-3.55v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.13 1.45-2.13 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.38-1.85 3.62 0 4.29 2.39 4.29 5.49v6.25zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45z" />
+    </svg>
+  );
+}
 
 function splitList(raw?: string | null, max = 3): string[] {
   if (!raw) return [];
@@ -280,11 +294,11 @@ export default function PosterStudio({ id }: { id: string }) {
             </a>
             <a target="_blank" rel="noopener noreferrer" href={fb}
               className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">
-              <Facebook className="w-4 h-4" /> Facebook
+              <FacebookIcon className="w-4 h-4" /> Facebook
             </a>
             <a target="_blank" rel="noopener noreferrer" href={lk}
               className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-800">
-              <Linkedin className="w-4 h-4" /> LinkedIn
+              <LinkedinIcon className="w-4 h-4" /> LinkedIn
             </a>
           </div>
 
