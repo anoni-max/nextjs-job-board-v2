@@ -10,7 +10,7 @@ import {
   Check,
   X,
 } from "lucide-react";
-import { buildJobCaption, jobUrl } from "@/lib/jobPoster";
+import { buildJobCaption, jobUrl, safeEncode } from "@/lib/jobPoster";
 
 export type JobShareProps = {
   id: string;
@@ -56,9 +56,9 @@ export default function JobShareButton({ job }: { job: JobShareProps }) {
     }
   }
 
-  const wa = `https://wa.me/?text=${encodeURIComponent(caption)}`;
-  const fb = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
-  const lk = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
+  const wa = `https://wa.me/?text=${safeEncode(caption)}`;
+  const fb = `https://www.facebook.com/sharer/sharer.php?u=${safeEncode(url)}`;
+  const lk = `https://www.linkedin.com/sharing/share-offsite/?url=${safeEncode(url)}`;
 
   return (
     <div className="relative inline-block">

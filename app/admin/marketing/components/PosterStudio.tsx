@@ -21,6 +21,7 @@ import {
   formatDeadline,
   POSTER_FORMATS,
   POSTER_BACKGROUNDS,
+  safeEncode,
 } from "@/lib/jobPoster";
 import type { PosterFormatKey, PosterBackground } from "@/lib/jobPoster";
 
@@ -94,26 +95,31 @@ export default function PosterStudio({ id }: { id: string }) {
 
   const svg = useMemo(() => {
     if (!job) return "";
-    return buildPosterSvg(
-      {
-        company: companyDisplay(job.company),
-        title: job.title,
-        location: job.location,
-        salary: job.salary,
-        category: job.category,
-        employmentType: job.employmentType,
-        qualifications: splitList(job.qualifications),
-        skills: splitList(job.skills),
-        deadline: formatDeadline(job.expiresAt),
-        url: job.url,
-        logo: logo || undefined,
-      },
-      format,
-      { background, backgroundImage: bgImage || undefined, heading }
-    );
+    try {
+      return buildPosterSvg(
+        {
+          company: companyDisplay(job.company),
+          title: job.title,
+          location: job.location,
+          salary: job.salary,
+          category: job.category,
+          employmentType: job.employmentType,
+          qualifications: splitList(job.qualifications),
+          skills: splitList(job.skills),
+          deadline: formatDeadline(job.expiresAt),
+          url: job.url,
+          logo: logo || undefined,
+        },
+        format,
+        { background, backgroundImage: bgImage || undefined, heading }
+      );
+    } catch (e) {
+      console.error("buildPosterSvg failed:", e);
+      return "";
+    }
   }, [job, format, background, bgImage, logo, heading]);
 
-  const svgUri = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  const svgUri = `data:image/svg+xml;utf8,${safeEncode(svg)}`;
   const caption = job ? buildJobCaption(job) : "";
   const link = job ? jobUrl(job.id) : "";
 
@@ -175,9 +181,9 @@ export default function PosterStudio({ id }: { id: string }) {
   }
 
   const shareUrl = link;
-  const wa = `https://wa.me/?text=${encodeURIComponent(caption)}`;
-  const fb = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`;
-  const lk = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`;
+  const wa = `https://wa.me/?text=${safeEncode(caption)}`;
+  const fb = `https://www.facebook.com/sharer/sharer.php?u=${safeEncode(shareUrl)}`;
+  const lk = `https://www.linkedin.com/sharing/share-offsite/?url=${safeEncode(shareUrl)}`;
 
   const inputCls = "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500";
 
@@ -295,7 +301,7 @@ export default function PosterStudio({ id }: { id: string }) {
               <button onClick={() => copy("link")}
                 className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-xs font-medium text-slate-700">
                 {copied === "link" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                {copied === "link" ? "Copied" : "Copy job link"}
+                {copied === "link" ? "Copied" : "Copy link"}
               </button>
             </div>
           </div>

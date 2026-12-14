@@ -1,5 +1,14 @@
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.kazispot.com";
 
+export function safeEncode(input: string): string {
+  const cleaned = String(input ?? "")
+    // Keep valid surrogate pairs, but drop lone/half surrogates
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "")
+    // Strip control characters that break URLs and XML
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
+  return encodeURIComponent(cleaned);
+}
+
 export type PosterFormatKey = "portrait" | "square" | "landscape";
 export type PosterBackground = "light" | "blue" | "dark";
 
@@ -16,7 +25,7 @@ export const POSTER_BACKGROUNDS: { key: PosterBackground; label: string }[] = [
 ];
 
 export type PosterData = {
-  company: string; // already normalised via companyDisplay()
+  company: string;
   title: string;
   location?: string | null;
   salary?: string | null;
@@ -24,15 +33,15 @@ export type PosterData = {
   employmentType?: string | null;
   qualifications: string[];
   skills: string[];
-  deadline?: string | null; // formatted date
+  deadline?: string | null;
   url: string;
-  logo?: string; // data URL (optional)
+  logo?: string;
 };
 
 export type PosterOptions = {
   background: PosterBackground;
-  backgroundImage?: string; // data URL (full-bleed)
-  heading?: string; // "NEW JOB ALERT" | "WE ARE HIRING" | custom
+  backgroundImage?: string;
+  heading?: string;
 };
 
 /* ---------- public helpers ---------- */
@@ -178,7 +187,6 @@ function stackedLayout(d: PosterData, theme: Theme, heading: string, width: numb
     y += 30;
   }
 
-  // Company name — LARGEST, always shown
   const companyLines = wrapText(d.company, Math.floor(maxW / (62 * 0.52)), 2);
   for (const line of companyLines) {
     if (y + 74 > footerTop) break;
