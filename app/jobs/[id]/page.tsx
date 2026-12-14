@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth"; // <-- Import auth
+import { auth } from "@/lib/auth";
 import TrackJobView from "@/app/components/TrackJobView";
-import JobShareButtons from "@/app/components/JobShareButtons";
+import JobShareButton from "@/app/components/JobShareButton";
+import { buildOgDescription, jobUrl } from "@/lib/jobPoster";
 import JobCard from "@/app/components/JobCard";
 import ApplyWrapper from "@/app/components/ApplyWrapper";
 
@@ -24,23 +24,37 @@ const getJob = cache(async (id: string) => {
   });
 });
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const job = await getJob(id);
 
-  if (!job) {
-    return { title: "Job not found — KaziSpot" };
-  }
+  const job = await prisma.job.findUnique({
+    where: { id },
+    select: { title: true, company: true, location: true, salary: true },
+  });
 
-  const description = (job.description || "").replace(/\s+/g, " ").slice(0, 160).trim();
-  const title = `${job.title} at ${job.company}${job.location ? ` in ${job.location}` : ""} — KaziSpot`;
+  if (!job) return {};
+
+  const company = (job.company || "").trim() || "Confidential Employer";
+  const description = buildOgDescription({
+    id,
+    title: job.title,
+    company: job.company,
+    location: job.location,
+    salary: job.salary,
+  });
 
   return {
-    title,
-    description: description || `Apply for the ${job.title} position at ${job.company} on KaziSpot.`,
-    alternates: { canonical: `${SITE}/jobs/${job.id}` },
-    robots: { index: true, follow: true },
-    openGraph: { title, description: description || undefined, url: `${SITE}/jobs/${job.id}`, type: "website" },
+    title: `${job.title} — ${company} | KaziSpot`,
+    description,
+    alternates: { canonical: jobUrl(id) },
+    openGraph: {
+      title: `${job.title} — ${company}`,
+      description,
+      url: jobUrl(id),
+      siteName: "KaziSpot",
+      type: "website",
+      locale: "en_KE",
+    },
   };
 }
 
@@ -74,18 +88,20 @@ function buildStructuredData(job: any) {
     "@type": "JobPosting",
     title: job.title,
     description: typeof job.description === "string" ? job.description : "",
-    identifier: { "@type": "PropertyValue", "name": "KaziSpot Job ID", "value": job.id },
-    hiringOrganization: { "@type": "Organization", "name": job.company },
-    jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", "addressLocality": job.location || "" } },
+    identifier: { "@type": "PropertyValue", name: "KaziSpot Job ID", value: job.id },
+    hiringOrganization: { "@type": "Organization", name: job.company },
+    jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: job.location || "" } },
   };
 
-  if (job.postedDate || job.createdAt) jobPosting.datePosted = new Date(job.postedDate || job.createdAt).toISOString();
+  if (job.postedDate || job.createdAt) {
+    jobPosting.datePosted = new Date(job.postedDate || job.createdAt).toISOString();
+  }
   if (job.expiresAt) jobPosting.validThrough = new Date(job.expiresAt).toISOString();
-  
+
   const employmentType = mapEmploymentType(job.employmentType);
   if (employmentType) jobPosting.employmentType = employmentType;
   if (job.applyUrl) jobPosting.directApply = true;
-  
+
   const isRemote = /remote|work from home/i.test(`${job.location || ""} ${job.employmentType || ""}`);
   if (isRemote) jobPosting.jobLocationType = "TELECOMMUTE";
 
@@ -109,7 +125,7 @@ function buildStructuredData(job: any) {
 export default async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const job = await getJob(id);
-  const session = await auth(); // <-- Get the session on the server
+  const session = await auth();
 
   if (!job) {
     notFound();
@@ -143,8 +159,14 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
   return (
     <main className="min-h-screen bg-gray-50 py-12 px-4">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildStructuredData(job)) }} />
-      
-      <TrackJobView jobId={job.id} title={job.title} category={job.employmentType} location={job.location} employmentType={job.employmentType} />
+
+      <TrackJobView
+        jobId={job.id}
+        title={job.title}
+        category={job.employmentType}
+        location={job.location}
+        employmentType={job.employmentType}
+      />
 
       <div className="max-w-3xl mx-auto">
         <nav className="text-sm text-gray-500 mb-4" aria-label="Breadcrumb">
@@ -177,21 +199,25 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
             </div>
           )}
 
-          <div className="flex gap-4 mb-8 pb-8 border-b border-gray-200">
-            {/* PASS SESSION EMAIL HERE */}
-            <ApplyWrapper 
-              jobId={job.id} 
-              jobTitle={job.title} 
-              company={job.company} 
-              employerId={job.employerId} 
-              applyUrl={job.applyUrl} 
-              userEmail={session?.user?.email || null} 
+          <div className="flex flex-wrap gap-4 mb-8 pb-8 border-b border-gray-200">
+            <ApplyWrapper
+              jobId={job.id}
+              jobTitle={job.title}
+              company={job.company}
+              employerId={job.employerId}
+              applyUrl={job.applyUrl}
+              userEmail={session?.user?.email || null}
             />
-          </div>
-
-          <div className="mb-8">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Share this job</p>
-            <JobShareButtons url={`${SITE}/jobs/${job.id}`} job={job} />
+            <JobShareButton
+              job={{
+                id: job.id,
+                title: job.title,
+                company: job.company,
+                location: job.location,
+                salary: job.salary,
+                expiresAt: job.expiresAt,
+              }}
+            />
           </div>
 
           {job.responsibilities ? (
