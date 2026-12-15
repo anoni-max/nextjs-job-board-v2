@@ -151,6 +151,7 @@ export default function PosterStudio({ id }: { id: string }) {
           company: companyDisplay(job.company),
           title,
           location,
+          salary: job.salary,
           qualifications,
           skills,
           deadline: formatDeadline(job.expiresAt),
