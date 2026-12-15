@@ -95,8 +95,9 @@ export default function PosterStudio({ id }: { id: string }) {
   const [job, setJob] = useState<any | null>(null);
   const [error, setError] = useState("");
   const [format, setFormat] = useState<PosterFormatKey>("portrait");
-  const [background, setBackground] = useState<PosterBackground>("light");
+  const [background, setBackground] = useState<PosterBackground>("dark");
   const [heading, setHeading] = useState("WE ARE HIRING");
+  const [tagline, setTagline] = useState("Build the future with us.");
   const [bgImage, setBgImage] = useState<string | null>(null);
   const [logo, setLogo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -137,13 +138,13 @@ export default function PosterStudio({ id }: { id: string }) {
           logo: logo || undefined,
         },
         format,
-        { background, backgroundImage: bgImage || undefined, heading }
+        { background, backgroundImage: bgImage || undefined, heading, tagline }
       );
     } catch (e) {
       console.error("buildPosterSvg failed:", e);
       return "";
     }
-  }, [job, format, background, bgImage, logo, heading]);
+  }, [job, format, background, bgImage, logo, heading, tagline]);
 
   const svgUri = `data:image/svg+xml;utf8,${safeEncode(svg)}`;
   const caption = job ? buildJobCaption(job) : "";
@@ -316,8 +317,13 @@ export default function PosterStudio({ id }: { id: string }) {
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-500">Heading</label>
+            <label className="text-xs font-medium text-slate-500">Heading badge</label>
             <input className={inputCls} value={heading} onChange={(e) => setHeading(e.target.value)} maxLength={24} />
+          </div>
+
+          <div>
+            <label className="text-xs font-medium text-slate-500">Tagline (under button)</label>
+            <input className={inputCls} value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={60} placeholder="e.g. Build the future with us." />
           </div>
 
           <div>
@@ -347,8 +353,7 @@ export default function PosterStudio({ id }: { id: string }) {
           </div>
 
           <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
-            The employer name is always the most visible element. If it&apos;s blank, the poster shows
-            &quot;Confidential Employer&quot; — never KaziSpot.
+            The employer name is always visible. Blank employer shows &quot;Confidential Employer&quot; — never KaziSpot.
           </p>
         </div>
 
