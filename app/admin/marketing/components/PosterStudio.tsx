@@ -10,7 +10,6 @@ import {
   Copy,
   Check,
   Upload,
-  ImageIcon,
 } from "lucide-react";
 import {
   buildPosterSvg,
@@ -18,11 +17,11 @@ import {
   jobUrl,
   companyDisplay,
   formatDeadline,
+  detectPosterCategory,
   POSTER_FORMATS,
-  POSTER_BACKGROUNDS,
   safeEncode,
 } from "@/lib/jobPoster";
-import type { PosterFormatKey, PosterBackground } from "@/lib/jobPoster";
+import type { PosterFormatKey, PosterCategory } from "@/lib/jobPoster";
 
 function FacebookIcon({ className }: { className?: string }) {
   return (
@@ -94,12 +93,21 @@ function canShareFiles(files: File[]): boolean {
 export default function PosterStudio({ id }: { id: string }) {
   const [job, setJob] = useState<any | null>(null);
   const [error, setError] = useState("");
-  const [format, setFormat] = useState<PosterFormatKey>("portrait");
-  const [background, setBackground] = useState<PosterBackground>("dark");
-  const [heading, setHeading] = useState("WE ARE HIRING");
-  const [tagline, setTagline] = useState("Build the future with us.");
-  const [bgImage, setBgImage] = useState<string | null>(null);
-  const [logo, setLogo] = useState<string | null>(null);
+
+  const [format, setFormat] = useState<PosterFormatKey>("square");
+  const [posterCategory, setPosterCategory] = useState<PosterCategory>("corporate");
+  const [title, setTitle] = useState("");
+  const [location, setLocation] = useState("");
+  const [q1, setQ1] = useState("");
+  const [q2, setQ2] = useState("");
+  const [q3, setQ3] = useState("");
+  const [s1, setS1] = useState("");
+  const [s2, setS2] = useState("");
+  const [s3, setS3] = useState("");
+  const [ctaSub, setCtaSub] = useState("Full details in the link provided.");
+  const [ctaHead, setCtaHead] = useState("Apply now!");
+  const [customIllustration, setCustomIllustration] = useState<string | null>(null);
+
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState<"caption" | "link" | null>(null);
   const [notice, setNotice] = useState("");
@@ -113,12 +121,27 @@ export default function PosterStudio({ id }: { id: string }) {
           setError(j.error || "Failed to load job");
           return;
         }
-        setJob(j.job);
+        const jb = j.job;
+        const quals = splitList(jb.qualifications, 3);
+        const skills = splitList(jb.skills, 3);
+        setJob(jb);
+        setTitle(jb.title || "");
+        setLocation(jb.location || "");
+        setQ1(quals[0] || "");
+        setQ2(quals[1] || "");
+        setQ3(quals[2] || "");
+        setS1(skills[0] || "");
+        setS2(skills[1] || "");
+        setS3(skills[2] || "");
+        setPosterCategory(detectPosterCategory(jb.title || ""));
       } catch {
         setError("Network error");
       }
     })();
   }, [id]);
+
+  const qualifications = useMemo(() => [q1, q2, q3].filter(Boolean), [q1, q2, q3]);
+  const skills = useMemo(() => [s1, s2, s3].filter(Boolean), [s1, s2, s3]);
 
   const svg = useMemo(() => {
     if (!job) return "";
@@ -126,42 +149,40 @@ export default function PosterStudio({ id }: { id: string }) {
       return buildPosterSvg(
         {
           company: companyDisplay(job.company),
-          title: job.title,
-          location: job.location,
-          salary: job.salary,
-          category: job.category,
-          employmentType: job.employmentType,
-          qualifications: splitList(job.qualifications),
-          skills: splitList(job.skills),
+          title,
+          location,
+          qualifications,
+          skills,
           deadline: formatDeadline(job.expiresAt),
           url: job.url,
-          logo: logo || undefined,
+          posterCategory,
+          ctaSub,
+          ctaHead,
+          customIllustration: customIllustration || undefined,
         },
         format,
-        { background, backgroundImage: bgImage || undefined, heading, tagline }
+        {}
       );
     } catch (e) {
       console.error("buildPosterSvg failed:", e);
       return "";
     }
-  }, [job, format, background, bgImage, logo, heading, tagline]);
+  }, [job, format, posterCategory, title, location, q1, q2, q3, s1, s2, s3, ctaSub, ctaHead, customIllustration]);
 
   const svgUri = `data:image/svg+xml;utf8,${safeEncode(svg)}`;
   const caption = job ? buildJobCaption(job) : "";
   const link = job ? jobUrl(job.id) : "";
 
-  function onFile(setter: (s: string) => void) {
-    return (e: React.ChangeEvent<HTMLInputElement>) => {
-      const f = e.target.files?.[0];
-      if (!f) return;
-      if (f.size > 2 * 1024 * 1024) {
-        setNotice("Image too large (max 2 MB)");
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => setter(String(reader.result as string));
-      reader.readAsDataURL(f);
-    };
+  function onIllustration(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (f.size > 2 * 1024 * 1024) {
+      setNotice("Image too large (max 2 MB)");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setCustomIllustration(String(reader.result as string));
+    reader.readAsDataURL(f);
   }
 
   async function downloadPng(): Promise<boolean> {
@@ -171,7 +192,7 @@ export default function PosterStudio({ id }: { id: string }) {
       const png = await svgToPng(svg, size.width, size.height);
       const a = document.createElement("a");
       a.href = png;
-      a.download = `we-are-hiring-${slugify(job.title)}-${format}.png`;
+      a.download = `we-are-hiring-${slugify(title)}-${format}.png`;
       a.click();
       return true;
     } catch {
@@ -187,13 +208,13 @@ export default function PosterStudio({ id }: { id: string }) {
     try {
       const size = POSTER_FORMATS[format];
       const png = await svgToPng(svg, size.width, size.height);
-      const file = await dataUrlToFile(png, `we-are-hiring-${slugify(job.title)}.png`);
+      const file = await dataUrlToFile(png, `we-are-hiring-${slugify(title)}.png`);
 
       if (canShareFiles([file])) {
-        await navigator.share({ files: [file], title: job.title, text: caption });
+        await navigator.share({ files: [file], title, text: caption });
         setNotice("Poster shared ✓");
       } else if (navigator.share) {
-        await navigator.share({ title: job.title, text: caption, url: link });
+        await navigator.share({ title, text: caption, url: link });
         await downloadPng();
         setNotice("Link shared. Your browser can't attach images — the poster has also been downloaded.");
       } else {
@@ -214,7 +235,7 @@ export default function PosterStudio({ id }: { id: string }) {
     try {
       const size = POSTER_FORMATS[format];
       const png = await svgToPng(svg, size.width, size.height);
-      const file = await dataUrlToFile(png, `we-are-hiring-${slugify(job.title)}.png`);
+      const file = await dataUrlToFile(png, `we-are-hiring-${slugify(title)}.png`);
 
       if (canShareFiles([file])) {
         await navigator.share({ files: [file], text: caption });
@@ -285,6 +306,7 @@ export default function PosterStudio({ id }: { id: string }) {
   }
 
   const inputCls = "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500";
+  const labelCls = "text-xs font-medium text-slate-500 mb-1 block";
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
@@ -297,9 +319,9 @@ export default function PosterStudio({ id }: { id: string }) {
 
       <div className="grid lg:grid-cols-[340px_1fr] gap-6 items-start">
         {/* Controls */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
           <div>
-            <label className="text-xs font-medium text-slate-500">Poster size</label>
+            <label className={labelCls}>Poster size</label>
             <select className={inputCls} value={format} onChange={(e) => setFormat(e.target.value as PosterFormatKey)}>
               {Object.entries(POSTER_FORMATS).map(([k, v]) => (
                 <option key={k} value={k}>{v.label}</option>
@@ -308,52 +330,66 @@ export default function PosterStudio({ id }: { id: string }) {
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-500">Background</label>
-            <select className={inputCls} value={background} onChange={(e) => setBackground(e.target.value as PosterBackground)}>
-              {POSTER_BACKGROUNDS.map((b) => (
-                <option key={b.key} value={b.key}>{b.label}</option>
-              ))}
+            <label className={labelCls}>Illustration category</label>
+            <select className={inputCls} value={posterCategory} onChange={(e) => setPosterCategory(e.target.value as PosterCategory)}>
+              <option value="corporate">HR / Admin / Corporate</option>
+              <option value="tech">Tech / IT</option>
+              <option value="engineering">Engineering</option>
+              <option value="hospitality">Hospitality</option>
             </select>
           </div>
 
-          <div>
-            <label className="text-xs font-medium text-slate-500">Heading badge</label>
-            <input className={inputCls} value={heading} onChange={(e) => setHeading(e.target.value)} maxLength={24} />
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className={labelCls}>Job title</label>
+              <input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} />
+            </div>
+            <div>
+              <label className={labelCls}>Location</label>
+              <input className={inputCls} value={location} onChange={(e) => setLocation(e.target.value)} />
+            </div>
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-500">Tagline (under button)</label>
-            <input className={inputCls} value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={60} placeholder="e.g. Build the future with us." />
+            <label className={labelCls}>Qualifications (3)</label>
+            <input className={inputCls + " mb-2"} value={q1} onChange={(e) => setQ1(e.target.value)} placeholder="Qualification 1" />
+            <input className={inputCls + " mb-2"} value={q2} onChange={(e) => setQ2(e.target.value)} placeholder="Qualification 2" />
+            <input className={inputCls} value={q3} onChange={(e) => setQ3(e.target.value)} placeholder="Qualification 3" />
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-500">Background image (optional)</label>
-            <label className="mt-1 flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm text-slate-500 hover:bg-slate-50">
-              <ImageIcon className="w-4 h-4" /> Upload image
-              <input type="file" accept="image/*" className="hidden" onChange={onFile(setBgImage)} />
+            <label className={labelCls}>Skills (3)</label>
+            <input className={inputCls + " mb-2"} value={s1} onChange={(e) => setS1(e.target.value)} placeholder="Skill 1" />
+            <input className={inputCls + " mb-2"} value={s2} onChange={(e) => setS2(e.target.value)} placeholder="Skill 2" />
+            <input className={inputCls} value={s3} onChange={(e) => setS3(e.target.value)} placeholder="Skill 3" />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className={labelCls}>CTA subtext</label>
+              <input className={inputCls} value={ctaSub} onChange={(e) => setCtaSub(e.target.value)} />
+            </div>
+            <div>
+              <label className={labelCls}>CTA headline</label>
+              <input className={inputCls} value={ctaHead} onChange={(e) => setCtaHead(e.target.value)} />
+            </div>
+          </div>
+
+          <div>
+            <label className={labelCls}>Custom illustration (transparent PNG)</label>
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm text-slate-500 hover:bg-slate-50">
+              <Upload className="w-4 h-4" /> Upload cutout
+              <input type="file" accept="image/png,image/webp" className="hidden" onChange={onIllustration} />
             </label>
-            {bgImage && (
-              <button onClick={() => setBgImage(null)} className="mt-1 text-xs text-red-600 underline">
-                Remove background image
-              </button>
-            )}
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-slate-500">Company logo (optional)</label>
-            <label className="mt-1 flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm text-slate-500 hover:bg-slate-50">
-              <Upload className="w-4 h-4" /> Upload logo
-              <input type="file" accept="image/*" className="hidden" onChange={onFile(setLogo)} />
-            </label>
-            {logo && (
-              <button onClick={() => setLogo(null)} className="mt-1 text-xs text-red-600 underline">
-                Remove logo
+            {customIllustration && (
+              <button onClick={() => setCustomIllustration(null)} className="mt-1 text-xs text-red-600 underline">
+                Restore category illustration
               </button>
             )}
           </div>
 
           <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
-            The employer name is always visible. Blank employer shows &quot;Confidential Employer&quot; — never KaziSpot.
+            The employer name always appears under the header — blank employers show &quot;Confidential Employer&quot;.
           </p>
         </div>
 
@@ -363,9 +399,9 @@ export default function PosterStudio({ id }: { id: string }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={svgUri}
-              alt={`${companyDisplay(job.company)} — ${job.title} poster preview`}
+              alt={`${companyDisplay(job.company)} — ${title} poster preview`}
               className="max-w-full rounded-lg shadow-md"
-              style={{ maxHeight: "72vh", width: "auto", height: "auto" }}
+              style={{ maxHeight: "75vh", width: "auto", height: "auto" }}
             />
           </div>
 
@@ -379,7 +415,7 @@ export default function PosterStudio({ id }: { id: string }) {
             <button
               onClick={sharePoster}
               disabled={busy}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-green-700 px-5 py-3 text-sm font-bold text-white hover:bg-green-800 disabled:opacity-50"
             >
               <Share2 className="w-4 h-4" /> {busy ? "Working…" : "Share Poster"}
             </button>

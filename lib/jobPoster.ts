@@ -9,35 +9,37 @@ export function safeEncode(input: string): string {
 
 export type PosterFormatKey = "portrait" | "square" | "landscape";
 export type PosterBackground = "light" | "blue" | "dark";
+export type PosterCategory = "corporate" | "tech" | "engineering" | "hospitality";
 
 export const POSTER_FORMATS: Record<PosterFormatKey, { width: number; height: number; label: string }> = {
   portrait: { width: 1080, height: 1350, label: "Instagram / WhatsApp (1080 × 1350)" },
-  square: { width: 1080, height: 1080, label: "Instagram Square (1080 × 1080)" },
+  square: { width: 1080, height: 1080, label: "Square (1080 × 1080)" },
   landscape: { width: 1200, height: 627, label: "LinkedIn (1200 × 627)" },
 };
 
+// Kept for backwards-compat only — the stucco design ignores this.
 export const POSTER_BACKGROUNDS: { key: PosterBackground; label: string }[] = [
-  { key: "dark", label: "Navy (default)" },
-  { key: "blue", label: "Royal Blue" },
-  { key: "light", label: "Light" },
+  { key: "light", label: "Stucco Light" },
 ];
 
 export type PosterData = {
   company: string;
   title: string;
   location?: string | null;
-  salary?: string | null;
   category?: string | null;
   employmentType?: string | null;
   qualifications: string[];
   skills: string[];
   deadline?: string | null;
   url: string;
-  logo?: string;
+  posterCategory?: PosterCategory;
+  ctaSub?: string;
+  ctaHead?: string;
+  customIllustration?: string; // data URL PNG, replaces object + plant
 };
 
 export type PosterOptions = {
-  background: PosterBackground;
+  background?: PosterBackground;
   backgroundImage?: string;
   heading?: string;
   tagline?: string;
@@ -89,9 +91,30 @@ export function buildOgDescription(job: ShareJob): string {
   return `${job.title} — ${company}${loc}. Apply through KaziSpot.`;
 }
 
-/* ---------- internal helpers ---------- */
+/* ---------- category detection ---------- */
 
-const FONT = "'Inter','Segoe UI',-apple-system,Helvetica,Arial,sans-serif";
+export function detectPosterCategory(title: string): PosterCategory {
+  const t = ` ${title.toLowerCase()} `;
+  if (/engineer|engineering|electrical|mechanical|civil|technician|construction|surveyor|planner|architect|electrician|boilermaker|welder/.test(t)) return "engineering";
+  if (/chef|hospitality|hotel|restaurant|waiter|waitress|barista|cook|kitchen|pastry|housekeeping|tour|travel/.test(t)) return "hospitality";
+  if (/software|developer|tech|it |data|website|full.?stack|frontend|backend|devops|analyst|designer|ux\/ui|ui\/ux|programmer/.test(t)) return "tech";
+  return "corporate";
+}
+
+/* ---------- theme ---------- */
+
+const SERIF = "'Playfair Display', Georgia, 'Times New Roman', serif";
+const SANS = "'Montserrat', 'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif";
+
+const C = {
+  bg: "#EDEDEB",
+  charcoal: "#1A241E",
+  forest: "#14452F",
+  forest2: "#1D6040",
+  teal: "#36A9B0",
+  ink: "#111111",
+  grey: "#2C2C2C",
+};
 
 function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -119,367 +142,262 @@ function wrapText(text: string, maxChars: number, maxLines = 3): string[] {
   return lines.slice(0, maxLines);
 }
 
-function font(size: number, weight = 400, fill: string, extra = ""): string {
-  return `font-family="${FONT}" font-size="${size}" font-weight="${weight}" fill="${fill}" ${extra}`;
+function sans(size: number, weight = 400, fill: string, extra = ""): string {
+  return `font-family="${SANS}" font-size="${size}" font-weight="${weight}" fill="${fill}" ${extra}`;
 }
 
-/* ---------- theme ---------- */
+function serifItalic(size: number, fill: string): string {
+  return `font-family="${SERIF}" font-style="italic" font-size="${size}" fill="${fill}"`;
+}
 
-type Theme = {
-  bgTop: string;
-  bgBottom: string;
-  text: string;
-  secondary: string;
-  muted: string;
-  pillBg: string;
-  pillText: string;
-  glow: string;
-  amber: string;
-  amberText: string;
-  btnBg: string;
-  btnText: string;
-  cardBg: string;
-  cardStroke: string;
-  cardLine: string;
-  highlight: string;
-  overlay: string;
+/* ---------- grain + vignette ---------- */
+
+const DEFS = `<defs>
+  <filter id="stuccoGrain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer><feFuncA type="linear" slope="0.06"/></feComponentTransfer>
+  </filter>
+  <radialGradient id="stuccoVignette" cx="82%" cy="86%" r="70%">
+    <stop offset="0%" stop-color="${C.forest}" stop-opacity="0.10"/>
+    <stop offset="55%" stop-color="${C.forest}" stop-opacity="0.03"/>
+    <stop offset="100%" stop-color="${C.forest}" stop-opacity="0"/>
+  </radialGradient>
+</defs>`;
+
+/* ---------- illustrations (inline SVG, no external files) ---------- */
+
+const PLANT = {
+  w: 140,
+  h: 230,
+  content: `
+<ellipse cx="70" cy="216" rx="44" ry="8" fill="#000" opacity="0.10"/>
+<path d="M40 150 h60 l-8 58 h-44 z" fill="#FDFDFB"/>
+<rect x="32" y="140" width="76" height="13" rx="6" fill="#FFFFFF" stroke="#E6E6E0"/>
+<g fill="#2F6B3C"><path d="M70 140 C66 100 40 78 30 50 C58 56 76 74 72 115 C74 74 60 56 84 46 C94 74 82 100 70 140 Z" opacity="0.9"/></g>
+<g fill="#3E8149"><path d="M70 138 C64 104 46 88 34 62 C58 68 82 88 72 118 Z"/><path d="M70 132 C90 100 104 84 118 64 C100 74 82 92 74 120 Z"/></g>
+<g fill="#24532B"><path d="M70 136 C60 112 52 102 44 86 C58 94 68 106 70 122 Z"/><path d="M70 136 C82 110 90 100 100 88 C88 98 80 110 72 124 Z"/></g>
+<g fill="#4C9958" opacity="0.85"><path d="M70 134 C70 110 62 98 58 84 C70 92 74 106 70 122 Z"/><path d="M70 132 C78 110 82 102 94 92 C84 102 84 114 72 124 Z"/></g>`,
 };
 
-const darkTheme: Theme = {
-  bgTop: "#0F172A",
-  bgBottom: "#131C33",
-  text: "#FFFFFF",
-  secondary: "#E2E8F0",
-  muted: "#94A3B8",
-  pillBg: "#1D4ED8",
-  pillText: "#EFF6FF",
-  glow: "#3B82F6",
-  amber: "#F59E0B",
-  amberText: "#FBBF24",
-  btnBg: "#F59E0B",
-  btnText: "#0F172A",
-  cardBg: "rgba(255,255,255,0.06)",
-  cardStroke: "rgba(148,163,184,0.20)",
-  cardLine: "rgba(255,255,255,0.28)",
-  highlight: "#FBBF24",
-  overlay: "rgba(2,6,23,0.78)",
+const ILL: Record<PosterCategory, { w: number; h: number; content: string }> = {
+  corporate: {
+    w: 380,
+    h: 540,
+    content: `
+<ellipse cx="190" cy="510" rx="160" ry="16" fill="#000" opacity="0.10"/>
+<g stroke="#B7BBC0" stroke-width="11" stroke-linecap="round"><path d="M190 455 L120 395"/><path d="M190 455 L65 455"/><path d="M190 455 L125 492"/><path d="M190 455 L255 492"/><path d="M190 455 L315 455"/></g>
+<g fill="#3A3F44"><circle cx="120" cy="395" r="13"/><circle cx="65" cy="455" r="13"/><circle cx="125" cy="492" r="13"/><circle cx="255" cy="492" r="13"/><circle cx="315" cy="455" r="13"/></g>
+<g fill="#E8ECEF"><circle cx="120" cy="395" r="6"/><circle cx="65" cy="455" r="6"/><circle cx="125" cy="492" r="6"/><circle cx="255" cy="492" r="6"/><circle cx="315" cy="455" r="6"/></g>
+<rect x="180" y="350" width="20" height="108" rx="7" fill="#C7CCD1"/><rect x="184" y="350" width="8" height="108" rx="4" fill="#E9EDF0" opacity="0.8"/>
+<rect x="76" y="300" width="22" height="74" rx="10" fill="#C7CCD1"/><rect x="282" y="300" width="22" height="74" rx="10" fill="#C7CCD1"/>
+<rect x="70" y="300" width="34" height="16" rx="8" fill="#14452F"/><rect x="276" y="300" width="34" height="16" rx="8" fill="#14452F"/>
+<rect x="102" y="328" width="176" height="46" rx="22" fill="#14452F"/>
+<rect x="112" y="332" width="156" height="18" rx="9" fill="#1C5C3A" opacity="0.7"/>
+<path d="M138 130 h104 a28 28 0 0 1 28 28 v150 a26 26 0 0 1 -26 26 h-108 a26 26 0 0 1 -26 -26 v-152 a28 28 0 0 1 28 -26 z" fill="#14452F"/>
+<path d="M150 150 h80 a14 14 0 0 1 14 14 v150 a14 14 0 0 1 -14 14 h-80 a14 14 0 0 1 -14 -14 v-150 a14 14 0 0 1 14 -14 z" fill="#1D6040" opacity="0.55"/>`,
+  },
+  tech: {
+    w: 400,
+    h: 520,
+    content: `
+<ellipse cx="200" cy="490" rx="170" ry="14" fill="#000" opacity="0.10"/>
+<rect x="28" y="350" width="344" height="22" rx="10" fill="#3C4348"/>
+<rect x="48" y="370" width="16" height="118" fill="#2B3034"/><rect x="336" y="370" width="16" height="118" fill="#2B3034"/>
+<rect x="112" y="290" width="74" height="64" fill="#2B3034"/><rect x="122" y="300" width="54" height="8" fill="#36A9B0"/><rect x="142" y="290" width="16" height="60" fill="#22262A"/>
+<rect x="206" y="300" width="74" height="54" fill="#2B3034"/><rect x="216" y="310" width="54" height="8" fill="#36A9B0"/><rect x="236" y="300" width="16" height="50" fill="#22262A"/>
+<g stroke="#7FDCE0" stroke-width="3"><line x1="126" y1="322" x2="166" y2="322"/><line x1="126" y1="334" x2="156" y2="334"/><line x1="220" y1="330" x2="262" y2="330"/><line x1="220" y1="342" x2="252" y2="342"/></g>
+<rect x="110" y="390" width="180" height="16" rx="6" fill="#E9EDF0"/><rect x="110" y="390" width="180" height="7" rx="3" fill="#C2C8CE"/>
+<rect x="312" y="326" width="34" height="26" rx="7" fill="#FFFFFF"/><path d="M346 332 h14 a8 8 0 0 1 0 16 h-14" fill="none" stroke="#FFFFFF" stroke-width="4"/>`,
+  },
+  engineering: {
+    w: 400,
+    h: 520,
+    content: `
+<ellipse cx="200" cy="486" rx="160" ry="14" fill="#000" opacity="0.10"/>
+<path d="M52 330 h296 l-28 40 h-240 z" fill="#2B3034"/>
+<rect x="80" y="368" width="16" height="118" fill="#22262A"/><rect x="304" y="368" width="16" height="118" fill="#22262A"/>
+<g transform="rotate(-7 154 294)"><rect x="62" y="252" width="184" height="84" rx="8" fill="#1F4E8C"/><g stroke="#7FB3EB" stroke-width="2"><line x1="72" y1="272" x2="236" y2="272"/><line x1="72" y1="292" x2="236" y2="292"/><line x1="72" y1="312" x2="236" y2="312"/><line x1="110" y1="252" x2="110" y2="336"/><line x1="180" y1="252" x2="180" y2="336"/></g></g>
+<path d="M176 214 c-58 0 -98 28 -108 80 h216 c-10 -52 -50 -80 -108 -80 z" fill="#F2B705"/>
+<ellipse cx="176" cy="210" rx="78" ry="42" fill="#F7C948"/>
+<rect x="94" y="208" width="164" height="12" rx="6" fill="#E0A500"/>
+<rect x="302" y="250" width="18" height="130" rx="8" fill="#D98F3A"/>
+<rect x="268" y="290" width="16" height="120" rx="7" fill="#C2C8CE"/>`,
+  },
+  hospitality: {
+    w: 400,
+    h: 520,
+    content: `
+<ellipse cx="200" cy="486" rx="160" ry="14" fill="#000" opacity="0.10"/>
+<rect x="56" y="352" width="288" height="134" rx="12" fill="#F4EFE6"/><rect x="56" y="352" width="288" height="26" rx="12" fill="#E9E2D4"/>
+<path d="M106 206 a62 62 0 0 1 124 0 v20 h-124 z" fill="#FFFFFF"/>
+<rect x="102" y="226" width="132" height="18" rx="9" fill="#FFFFFF"/><rect x="102" y="226" width="132" height="6" rx="3" fill="#E8E3D8"/>
+<path d="M158 272 c8 -16 -4 -26 4 -40 M182 272 c8 -16 -4 -26 4 -40" stroke="#BCB6A8" stroke-width="4" fill="none" stroke-linecap="round"/>
+<rect x="150" y="284" width="72" height="62" rx="10" fill="#FFFFFF"/>
+<path d="M222 294 h20 a16 16 0 0 1 0 32 h-20" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+<ellipse cx="186" cy="348" rx="72" ry="14" fill="#E9E2D4"/>
+<rect x="230" y="230" width="34" height="56" rx="8" fill="#C2C8CE" transform="rotate(12 247 258)"/>`,
+  },
 };
 
-const blueTheme: Theme = {
-  bgTop: "#1D4ED8",
-  bgBottom: "#1E3A8A",
-  text: "#FFFFFF",
-  secondary: "#DBEAFE",
-  muted: "#BFDBFE",
-  pillBg: "#FFFFFF",
-  pillText: "#1D4ED8",
-  glow: "#60A5FA",
-  amber: "#F59E0B",
-  amberText: "#FDE68A",
-  btnBg: "#F59E0B",
-  btnText: "#0F172A",
-  cardBg: "rgba(255,255,255,0.14)",
-  cardStroke: "rgba(255,255,255,0.28)",
-  cardLine: "rgba(255,255,255,0.4)",
-  highlight: "#FDE68A",
-  overlay: "rgba(30,58,138,0.7)",
-};
-
-const lightTheme: Theme = {
-  bgTop: "#F8FAFC",
-  bgBottom: "#E8EDF5",
-  text: "#0F172A",
-  secondary: "#334155",
-  muted: "#64748B",
-  pillBg: "#1D4ED8",
-  pillText: "#FFFFFF",
-  glow: "#93C5FD",
-  amber: "#F59E0B",
-  amberText: "#B45309",
-  btnBg: "#F59E0B",
-  btnText: "#0F172A",
-  cardBg: "rgba(15,23,42,0.04)",
-  cardStroke: "rgba(15,23,42,0.12)",
-  cardLine: "rgba(15,23,42,0.16)",
-  highlight: "#1D4ED8",
-  overlay: "rgba(15,23,42,0.06)",
-};
-
-/* ---------- keyword highlighting ---------- */
-
-const HIGHLIGHT_KEYWORDS = [
-  "Web Components", "Next.js", "React Native", "Ruby on Rails", "Spring Boot", "Machine Learning", "Full Stack",
-  "JavaScript", "TypeScript", "React", "Node.js", "Python", "Django", "Flask", "FastAPI", "Java", "Spring",
-  "Kotlin", "Swift", "Flutter", "Dart", "Laravel", "PHP", "Ruby", "Rails", "Golang", "Go", "Rust", "Vue.js",
-  "Vue", "Angular", "Svelte", "SQL", "PostgreSQL", "MySQL", "MongoDB", "Redis", "GraphQL", "REST", "AWS",
-  "Azure", "GCP", "DevOps", "Kubernetes", "Docker", "Terraform", "Data Science", "AI", "Cybersecurity",
-  "Blockchain", "Cloud", "UI/UX", "Frontend", "Backend", "Mobile", "C#", ".NET",
-];
-
-function normToken(t: string): string {
-  return t.replace(/[^a-zA-Z0-9+#./-]/g, "").toLowerCase();
+function nestSvg(x: number, y: number, dispW: number, refW: number, refH: number, inner: string): string {
+  const h = (dispW * refH) / refW;
+  return `<svg x="${x}" y="${y}" width="${dispW}" height="${h}" viewBox="0 0 ${refW} ${refH}">${inner}</svg>`;
 }
 
-function titleRuns(line: string): { text: string; highlight: boolean }[] {
-  const tokens = line.split(" ").filter((t) => t.length > 0);
-  const runs: { text: string; highlight: boolean }[] = [];
-  let buf: string[] = [];
-  let bufH = false;
+/* ---------- bullet list ---------- */
 
-  const flush = () => {
-    if (buf.length) {
-      runs.push({ text: buf.join(" "), highlight: bufH });
-      buf = [];
-    }
-  };
-
-  let i = 0;
-  while (i < tokens.length) {
-    let best: string | null = null;
-    let bestLen = 0;
-    for (const kw of HIGHLIGHT_KEYWORDS) {
-      const kwT = kw.split(" ");
-      if (kwT.length < 2) continue;
-      if (i + kwT.length > tokens.length) continue;
-      let ok = true;
-      for (let j = 0; j < kwT.length; j++) {
-        if (normToken(tokens[i + j]) !== normToken(kwT[j])) {
-          ok = false;
-          break;
-        }
-      }
-      if (ok && kwT.length > bestLen) {
-        best = kw;
-        bestLen = kwT.length;
-      }
-    }
-    if (best) {
-      flush();
-      runs.push({ text: tokens.slice(i, i + bestLen).join(" "), highlight: true });
-      i += bestLen;
-      continue;
-    }
-
-    const single = HIGHLIGHT_KEYWORDS.some((k) => !k.includes(" ") && normToken(k) === normToken(tokens[i]));
-    if (single !== bufH) {
-      flush();
-      bufH = single;
-    }
-    buf.push(tokens[i]);
-    i++;
-  }
-  flush();
-  return runs;
+function bulletRow(x: number, y: number, size: number, text: string, colW: number): { svg: string; nextY: number } {
+  const lines = wrapText(text, Math.floor(colW / (size * 0.52)), 2);
+  const sq = size * 0.68;
+  let out = "";
+  lines.forEach((ln, i) => {
+    const yy = y + i * (size * 1.35);
+    out += `<rect x="${x}" y="${yy - size * 0.58}" width="${sq}" height="${sq}" rx="2" fill="${C.teal}"/>`;
+    out += `<text x="${x + sq + size * 0.7}" y="${yy}" ${sans(size, 400, C.grey)}>${esc(ln)}</text>`;
+  });
+  return { svg: out, nextY: y + lines.length * (size * 1.35) };
 }
 
-function titleLine(cx: number, y: number, fsize: number, line: string, theme: Theme): string {
-  const tspans = titleRuns(line)
-    .map((r) => `<tspan fill="${r.highlight ? theme.highlight : theme.text}">${esc(r.text)}</tspan>`)
-    .join("");
-  return `<text x="${cx}" y="${y}" text-anchor="middle" ${font(fsize, 800, theme.text)}>${tspans}</text>`;
-}
+/* ---------- layout ---------- */
 
-/* ---------- decorations ---------- */
-
-function defs(theme: Theme): string {
-  return `<defs>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="${theme.bgTop}"/>
-      <stop offset="1" stop-color="${theme.bgBottom}"/>
-    </linearGradient>
-    <radialGradient id="glowBlue" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="${theme.glow}" stop-opacity="0.45"/>
-      <stop offset="100%" stop-color="${theme.glow}" stop-opacity="0"/>
-    </radialGradient>
-    <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="10" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-  </defs>`;
-}
-
-function cardSvg(x: number, y: number, w: number, h: number, rot: number, theme: Theme, F: (a: number) => number): string {
-  return `<g transform="rotate(${rot} ${x + w / 2} ${y + h / 2})">
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${F(18)}" fill="${theme.cardBg}" stroke="${theme.cardStroke}" stroke-width="${F(2)}"/>
-    <rect x="${x + F(16)}" y="${y + F(18)}" width="${w - F(32)}" height="${F(12)}" rx="${F(6)}" fill="${theme.glow}" opacity="0.5"/>
-    <rect x="${x + F(16)}" y="${y + F(40)}" width="${w - F(32)}" height="${F(8)}" rx="${F(4)}" fill="${theme.cardLine}"/>
-    <rect x="${x + F(16)}" y="${y + F(56)}" width="${w - F(60)}" height="${F(8)}" rx="${F(4)}" fill="${theme.cardLine}"/>
-    <rect x="${x + F(16)}" y="${y + F(72)}" width="${w - F(48)}" height="${F(8)}" rx="${F(4)}" fill="${theme.cardLine}"/>
-  </g>`;
-}
-
-function decor(cx: number, theme: Theme, width: number, height: number, s: number): string {
-  const F = (a: number) => a * s;
-  const parts: string[] = [];
-  parts.push(`<circle cx="${cx}" cy="${F(150)}" r="${F(340)}" fill="url(#glowBlue)"/>`);
-  parts.push(`<circle cx="${F(70)}" cy="${F(1150)}" r="${F(260)}" fill="${theme.glow}" opacity="0.10"/>`);
-  parts.push(`<circle cx="${width - F(80)}" cy="${F(320)}" r="${F(180)}" fill="${theme.glow}" opacity="0.07"/>`);
-  parts.push(`<text x="${cx}" y="${F(840)}" text-anchor="middle" font-family="Consolas,'Segoe UI',monospace" font-size="${F(132)}" font-weight="700" fill="${theme.glow}" opacity="0.16">&lt;/&gt;</text>`);
-  parts.push(cardSvg(F(34), F(660), F(168), F(104), -6, theme, F));
-  parts.push(cardSvg(F(878), F(748), F(168), F(120), 5, theme, F));
-  parts.push(`<circle cx="${F(150)}" cy="${F(560)}" r="${F(6)}" fill="${theme.glow}" opacity="0.5"/>`);
-  parts.push(`<circle cx="${width - F(170)}" cy="${F(610)}" r="${F(5)}" fill="${theme.glow}" opacity="0.4"/>`);
-  parts.push(`<circle cx="${F(210)}" cy="${F(1010)}" r="${F(6)}" fill="${theme.glow}" opacity="0.35"/>`);
-  return parts.join("");
-}
-
-/* ---------- info cards ---------- */
-
-function infoCards(d: PosterData, theme: Theme, s: number): string {
-  const F = (a: number) => a * s;
-  const cards: { icon: string; value: string; amber: boolean }[] = [];
-  if (d.location) cards.push({ icon: "📍", value: d.location, amber: false });
-  if (d.employmentType) cards.push({ icon: "💼", value: d.employmentType, amber: false });
-  if (d.deadline) cards.push({ icon: "⏰", value: d.deadline, amber: true });
-  if (cards.length === 0) return "";
-
-  const cw = cards.length === 3 ? 292 : cards.length === 2 ? 360 : 520;
-  const gap = 16;
-  const total = cards.length * cw + (cards.length - 1) * gap;
-  let x0 = (1080 - total) / 2;
-  const boxH = 116;
-  const y = 1020;
-  const parts: string[] = [];
-
-  for (const c of cards) {
-    parts.push(
-      `<rect x="${x0}" y="${F(y)}" width="${cw}" height="${F(boxH)}" rx="${F(22)}" fill="${theme.cardBg}" stroke="${c.amber ? theme.amber : theme.cardStroke}" stroke-width="${F(2)}" ${c.amber ? `stroke-opacity="0.55"` : ""}/>`
-    );
-    parts.push(`<text x="${x0 + cw / 2}" y="${F(y + 50)}" text-anchor="middle" font-size="${F(40)}">${c.icon}</text>`);
-    const valColor = c.amber ? theme.amberText : theme.text;
-    const valLines = wrapText(c.value, Math.floor((cw - 24) / 10.4), 2);
-    let lineIdx = 0;
-    for (const ln of valLines) {
-      parts.push(`<text x="${x0 + cw / 2}" y="${F(y + 84 + lineIdx * 24)}" text-anchor="middle" ${font(20, 600, valColor)}>${esc(ln)}</text>`);
-      lineIdx++;
-    }
-    x0 += cw + gap;
-  }
-  return parts.join("");
-}
-
-/* ---------- CTA ---------- */
-
-function cta(theme: Theme, s: number, tagline?: string): string {
-  const F = (a: number) => a * s;
-  const cx = 540;
-  const btnY = 1190;
-  const btnW = 430;
-  const btnH = 84;
-  const parts: string[] = [];
-  parts.push(`<rect x="${cx - btnW / 2}" y="${F(btnY)}" width="${btnW}" height="${F(btnH)}" rx="${F(42)}" fill="${theme.btnBg}" filter="url(#softGlow)"/>`);
-  parts.push(`<text x="${cx}" y="${F(btnY + btnH * 0.63)}" text-anchor="middle" ${font(30, 800, theme.btnText)} letter-spacing="${F(2)}">APPLY NOW</text>`);
-  if (tagline && tagline.trim()) {
-    parts.push(`<text x="${cx}" y="${F(1314)}" text-anchor="middle" ${font(24, 500, theme.muted)}>${esc(truncate(tagline.trim(), 58))}</text>`);
-  }
-  return parts.join("");
-}
-
-/* ---------- layouts ---------- */
-
-function stackedText(d: PosterData, theme: Theme, heading: string, width: number, height: number, tagline?: string): string {
-  const s = height / 1350;
-  const F = (a: number) => a * s;
-  const cx = width / 2;
+function stuccoLayout(d: PosterData, format: PosterFormatKey): string {
+  const { width, height } = POSTER_FORMATS[format];
+  const fs = Math.max(0.55, Math.min(width / 1080, height / 1080, 1.1)); // font scale
+  const vs = Math.max(0.55, Math.min(height / 1080, 1.3)); // vertical rhythm scale
+  const hs = width / 1080;
   const out: string[] = [];
+  const left = 70 * hs;
 
-  // Pill
-  let pillCenter = 102;
-  const pillH = 64;
-  const pillFont = 30;
-  const pillW = heading.length * (pillFont * 0.62) + 90;
-  out.push(`<rect x="${cx - pillW / 2}" y="${F(pillCenter - pillH / 2)}" width="${pillW}" height="${F(pillH)}" rx="${F(pillH / 2)}" fill="${theme.pillBg}"/>`);
-  out.push(`<text x="${cx}" y="${F(pillCenter + 10)}" text-anchor="middle" ${font(pillFont, 800, theme.pillText)} letter-spacing="${F(4)}">${esc(heading)}</text>`);
-
-  // Logo
-  let cursor = 164;
-  if (d.logo) {
-    const ls = 120;
-    out.push(`<image href="${esc(d.logo)}" xlink:href="${esc(d.logo)}" x="${cx - ls / 2}" y="${F(cursor)}" width="${ls}" height="${F(ls)}" preserveAspectRatio="xMidYMid meet"/>`);
-    cursor += 16 + 120;
+  if (format === "landscape") {
+    return landscape(d, fs, vs, hs, width, height);
   }
 
-  // Company name
-  const coLines = wrapText(d.company, 34, 2);
-  for (const ln of coLines) {
-    out.push(`<text x="${cx}" y="${F(cursor + 10)}" text-anchor="middle" ${font(38, 700, theme.text)}>${esc(ln)}</text>`);
-    cursor += 46;
+  // text column width (leaves room for illustration on the right)
+  const colW = Math.min(600 * hs, width - left - 430 * hs);
+
+  let y = 60 * vs;
+  // "We are"
+  y += 30 * fs;
+  out.push(`<text x="${left}" y="${y}" ${serifItalic(30 * fs, C.charcoal)}>We are</text>`);
+  // HIRING
+  y += 14 * vs + 86 * fs;
+  out.push(`<text x="${left}" y="${y}" ${sans(88 * fs, 800, C.forest, `letter-spacing="-${fs}"`)}>HIRING</text>`);
+  // JOIN OUR TEAM
+  y += 14 * vs + 24 * fs;
+  out.push(`<text x="${left}" y="${y}" ${sans(24 * fs, 700, C.teal, `letter-spacing="${2.5 * fs}"`)}>JOIN OUR TEAM</text>`);
+  // company
+  y += 10 * vs + 18 * fs;
+  out.push(`<text x="${left}" y="${y}" ${sans(18 * fs, 700, C.forest2, `letter-spacing="${1.5 * fs}"`)}>${esc(truncate(d.company, 30))}</text>`);
+
+  // job title | location
+  y += 44 * vs;
+  const jline = [d.title, d.location].filter(Boolean).join(" | ");
+  for (const ln of wrapText(jline, Math.floor(colW / (30 * fs * 0.52)), 2)) {
+    y += 30 * fs;
+    out.push(`<text x="${left}" y="${y}" ${sans(30 * fs, 800, C.charcoal)}>${esc(ln)}</text>`);
+    y += 8 * fs;
   }
-  cursor += 16;
 
-  // Divider
-  out.push(`<rect x="${cx - 60}" y="${F(cursor)}" width="120" height="${F(5)}" rx="${F(2.5)}" fill="${theme.amber}"/>`);
-  cursor += 26;
+  // Qualifications
+  y += 22 * vs;
+  out.push(`<text x="${left}" y="${y}" ${sans(22 * fs, 800, C.charcoal)}>Qualifications:</text>`);
+  y += 16 * vs;
+  const qual = d.qualifications.slice(0, 3);
+  for (const q of qual) {
+    const r = bulletRow(left, y, 19 * fs, q, colW);
+    out.push(r.svg);
+    y = r.nextY + 10 * fs;
+  }
 
-  // Title
-  const tlen = d.title.length;
-  const titleFont = tlen <= 24 ? 60 : tlen <= 40 ? 52 : 46;
-  const maxChars = Math.floor(920 / (titleFont * 0.52));
-  const tLines = wrapText(d.title, maxChars, 3);
-  for (const ln of tLines) {
-    out.push(titleLine(cx, F(cursor + 10), titleFont * s, ln, theme));
-    cursor += Math.round(titleFont * 1.22);
+  // Skills
+  y += 12 * vs;
+  out.push(`<text x="${left}" y="${y}" ${sans(22 * fs, 800, C.charcoal)}>Skills:</text>`);
+  y += 16 * vs;
+  for (const s of d.skills.slice(0, 3)) {
+    const r = bulletRow(left, y, 19 * fs, s, colW);
+    out.push(r.svg);
+    y = r.nextY + 10 * fs;
+  }
+
+  // CTA (anchored bottom-left)
+  const bottom = height - 76 * vs;
+  const headSize = 54 * fs;
+  const subSize = 21 * fs;
+  out.push(`<text x="${left}" y="${bottom - headSize - 10 * fs}" ${sans(subSize, 400, C.charcoal)}>${esc(d.ctaSub || "Full details in the link provided.")}</text>`);
+  out.push(`<text x="${left}" y="${bottom}" ${sans(headSize, 500, C.ink, `letter-spacing="-${0.5 * fs}"`)}>${esc(d.ctaHead || "Apply now!")}</text>`);
+
+  // Illustration (right-bottom) + plant
+  const cat = d.posterCategory || "corporate";
+  if (d.customIllustration) {
+    const w = 380 * hs;
+    out.push(`<image href="${esc(d.customIllustration)}" xlink:href="${esc(d.customIllustration)}" x="${width - 24 * hs - w}" y="${height - w * 1.42 - 24 * vs}" width="${w}" height="${w * 1.42}" preserveAspectRatio="xMidYMid meet"/>`);
+  } else {
+    const ill = ILL[cat];
+    const ow = 380 * hs;
+    const ox = width - 28 * hs - ow;
+    const oy = height - 30 * vs - (ow * ill.h) / ill.w;
+    out.push(nestSvg(ox, oy, ow, ill.w, ill.h, ill.content));
+
+    const pw = 155 * hs;
+    const px = width - 8 * hs - pw;
+    const py = height - 18 * vs - (pw * PLANT.h) / PLANT.w;
+    out.push(nestSvg(px, py, pw, PLANT.w, PLANT.h, PLANT.content));
   }
 
   return out.join("");
 }
 
-function landscapeText(d: PosterData, theme: Theme, heading: string, width: number, height: number, tagline?: string): string {
+function landscape(d: PosterData, fs: number, _vs: number, hs: number, width: number, height: number): string {
   const out: string[] = [];
-  const lx = 56;
-  let y = 88;
+  const left = 60 * hs;
+  const colW = 540 * hs;
 
-  const pillW = heading.length * 14 + 64;
-  out.push(`<rect x="${lx}" y="${y - 34}" width="${pillW}" height="50" rx="25" fill="${theme.pillBg}"/>`);
-  out.push(`<text x="${lx + pillW / 2}" y="${y + 1}" text-anchor="middle" ${font(22, 700, theme.pillText)} letter-spacing="2">${esc(heading)}</text>`);
+  let y = 40;
+  y += 24 * fs;
+  out.push(`<text x="${left}" y="${y}" ${serifItalic(24 * fs, C.charcoal)}>We are</text>`);
+  y += 10 + 68 * fs;
+  out.push(`<text x="${left}" y="${y}" ${sans(68 * fs, 800, C.forest, `letter-spacing="-${fs}"`)}>HIRING</text>`);
+  y += 10 + 20 * fs;
+  out.push(`<text x="${left}" y="${y}" ${sans(20 * fs, 700, C.teal, `letter-spacing="${2 * fs}"`)}>JOIN OUR TEAM</text>`);
+  y += 8 + 16 * fs;
+  out.push(`<text x="${left}" y="${y}" ${sans(16 * fs, 700, C.forest2, `letter-spacing="${1.2 * fs}"`)}>${esc(truncate(d.company, 34))}</text>`);
 
-  y += 40;
-  const coLines = wrapText(d.company, 30, 2);
-  for (const ln of coLines) {
-    out.push(`<text x="${lx}" y="${y}" ${font(36, 800, theme.text)}>${esc(ln)}</text>`);
-    y += 44;
+  y += 34;
+  const jline = [d.title, d.location].filter(Boolean).join(" | ");
+  for (const ln of wrapText(jline, Math.floor(colW / (25 * fs * 0.52)), 2)) {
+    y += 25 * fs;
+    out.push(`<text x="${left}" y="${y}" ${sans(25 * fs, 800, C.charcoal)}>${esc(ln)}</text>`);
+    y += 6 * fs;
   }
 
-  y += 6;
-  const tFont = 32;
-  const tLines = wrapText(d.title, Math.floor(620 / (tFont * 0.52)), 2);
-  for (const ln of tLines) {
-    out.push(titleLine(lx + 2, y + 6, tFont, ln, theme).replace("text-anchor=\"middle\"", 'text-anchor="start"').replace(`x="${lx + 2}"`, `x="${lx}"`));
-    y += 40;
+  y += 10;
+  out.push(`<text x="${left}" y="${y}" ${sans(16 * fs, 800, C.charcoal)}>Qualifications:</text>`);
+  y += 14;
+  for (const q of d.qualifications.slice(0, 3)) {
+    const r = bulletRow(left, y, 14 * fs, q, colW);
+    out.push(r.svg);
+    y = r.nextY + 6 * fs;
+    if (y + 40 > height - 60) break;
   }
 
-  y += 8;
-  const meta: string[] = [];
-  if (d.location) meta.push(`📍 ${d.location}`);
-  if (d.employmentType) meta.push(`💼 ${d.employmentType}`);
-  if (d.deadline) meta.push(`⏰ Deadline ${d.deadline}`);
-  out.push(`<text x="${lx}" y="${y}" ${font(20, 500, theme.muted)}>${esc(meta.slice(0, 3).join("   ·   "))}</text>`);
+  const bottom = height - 40;
+  out.push(`<text x="${left}" y="${bottom - 32 * fs - 8}" ${sans(15 * fs, 400, C.charcoal)}>${esc(d.ctaSub || "Full details in the link provided.")}</text>`);
+  out.push(`<text x="${left}" y="${bottom}" ${sans(32 * fs, 500, C.ink, `letter-spacing="-${0.4 * fs}"`)}>${esc(d.ctaHead || "Apply now!")}</text>`);
 
-  y += 36;
-  out.push(`<rect x="${lx}" y="${y}" width="290" height="66" rx="33" fill="${theme.btnBg}" filter="url(#softGlow)"/>`);
-  out.push(`<text x="${lx + 145}" y="${y + 44}" text-anchor="middle" ${font(26, 800, theme.btnText)} letter-spacing="1.5">APPLY NOW</text>`);
-
-  // Right column
-  const rx = 780;
-  let ry = 84;
-  if (d.logo) {
-    out.push(`<image href="${esc(d.logo)}" xlink:href="${esc(d.logo)}" x="${rx + 70}" y="${ry}" width="120" height="120" preserveAspectRatio="xMidYMid meet"/>`);
+  // right illustration
+  const cat = d.posterCategory || "corporate";
+  if (d.customIllustration) {
+    const w = 240 * hs;
+    out.push(`<image href="${esc(d.customIllustration)}" xlink:href="${esc(d.customIllustration)}" x="${width - 260 * hs}" y="${height - w * 1.42 - 16}" width="${w}" height="${w * 1.42}" preserveAspectRatio="xMidYMid meet"/>`);
   } else {
-    out.push(`<rect x="${rx + 70}" y="${ry}" width="120" height="120" rx="24" fill="${theme.cardBg}" stroke="${theme.cardStroke}" stroke-width="2"/>`);
-    out.push(`<text x="${rx + 130}" y="${ry + 78}" text-anchor="middle" ${font(40, 800, theme.highlight)}>${esc(d.company.slice(0, 2).toUpperCase())}</text>`);
-  }
-  ry += 150;
-  out.push(`<text x="${rx + 130}" y="${ry + 10}" text-anchor="middle" ${font(17, 700, theme.glow)} letter-spacing="2">&lt;/&gt;</text>`);
-  ry += 36;
-  if (tagline && tagline.trim()) {
-    const tg = wrapText(tagline.trim(), 32, 2);
-    for (const ln of tg) {
-      out.push(`<text x="${rx + 130}" y="${ry + 14}" text-anchor="middle" ${font(18, 500, theme.secondary)}>${esc(ln)}</text>`);
-      ry += 26;
-    }
+    const ill = ILL[cat];
+    const ow = 240 * hs;
+    const oy = height - 14 - (ow * ill.h) / ill.w;
+    out.push(nestSvg(width - 250 * hs, oy, ow, ill.w, ill.h, ill.content));
+    const pw = 96 * hs;
+    const py = height - 12 - (pw * PLANT.h) / PLANT.w;
+    out.push(nestSvg(width - 100 * hs, py, pw, PLANT.w, PLANT.h, PLANT.content));
   }
 
   return out.join("");
@@ -487,44 +405,16 @@ function landscapeText(d: PosterData, theme: Theme, heading: string, width: numb
 
 /* ---------- main builder ---------- */
 
-export function buildPosterSvg(data: PosterData, format: PosterFormatKey, opts: PosterOptions): string {
+export function buildPosterSvg(data: PosterData, format: PosterFormatKey, _opts: PosterOptions = {}): string {
   const { width, height } = POSTER_FORMATS[format];
-  const hasImage = !!opts.backgroundImage;
-  const theme: Theme = hasImage ? { ...darkTheme } : opts.background === "blue" ? blueTheme : opts.background === "light" ? lightTheme : darkTheme;
-  const heading = (opts.heading || "WE ARE HIRING").trim();
-
-  const parts: string[] = [];
-  const s = height / 1350;
-
-  parts.push(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`);
-  parts.push(defs(theme));
-
-  if (hasImage) {
-    parts.push(`<image href="${esc(opts.backgroundImage!)}" xlink:href="${esc(opts.backgroundImage!)}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice"/>`);
-    parts.push(`<rect width="${width}" height="${height}" fill="${theme.overlay}"/>`);
-  } else {
-    parts.push(`<rect width="${width}" height="${height}" fill="url(#bgGrad)"/>`);
-  }
-
-  // amber top accent strip
-  parts.push(`<rect x="0" y="0" width="${width}" height="${Math.max(8, 10 * s)}" fill="${theme.amber}"/>`);
-
-  // decorations behind text
-  parts.push(decor(width / 2, theme, width, height, s));
-
-  // text
-  parts.push(
-    format === "landscape"
-      ? landscapeText(data, theme, heading, width, height, opts.tagline)
-      : stackedText(data, theme, heading, width, height, opts.tagline)
-  );
-
-  // info cards + CTA (stacked only)
-  if (format !== "landscape") {
-    parts.push(infoCards(data, theme, s));
-    parts.push(cta(theme, s, opts.tagline));
-  }
-
-  parts.push("</svg>");
+  const parts: string[] = [
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
+    DEFS,
+    `<rect width="${width}" height="${height}" fill="${C.bg}"/>`,
+    `<rect width="${width}" height="${height}" filter="url(#stuccoGrain)" opacity="0.5"/>`,
+    `<rect width="${width}" height="${height}" fill="url(#stuccoVignette)"/>`,
+    stuccoLayout(data, format),
+    `</svg>`,
+  ];
   return parts.join("");
 }
