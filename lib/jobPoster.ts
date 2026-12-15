@@ -263,90 +263,117 @@ function bulletRow(x: number, y: number, size: number, text: string, colW: numbe
 
 function stuccoLayout(d: PosterData, format: PosterFormatKey): string {
   const { width, height } = POSTER_FORMATS[format];
-  const fs = Math.max(0.55, Math.min(width / 1080, height / 1080, 1.1)); // font scale
-  const vs = Math.max(0.55, Math.min(height / 1080, 1.3)); // vertical rhythm scale
+  const fs = Math.max(0.55, Math.min(width / 1080, height / 1080, 1.1));
+  const vs = Math.max(0.55, Math.min(height / 1080, 1.3));
   const hs = width / 1080;
-  const out: string[] = [];
-  const left = 70 * hs;
 
   if (format === "landscape") {
     return landscape(d, fs, vs, hs, width, height);
   }
 
-  // text column width (leaves room for illustration on the right)
-  const colW = Math.min(600 * hs, width - left - 430 * hs);
+  const out: string[] = [];
+  const left = 64 * hs;
 
+  const cat: PosterCategory = d.posterCategory || "corporate";
+  const ill = ILL[cat];
+
+  // --- Chair: centre-right, larger; plant beside it ---
+  const chairW = 425 * hs;
+  const chairH = (chairW * ill.h) / ill.w;
+  const chairX = width - 52 * hs - chairW;
+  const chairTop = height * 0.33;
+
+  const plantW = 170 * hs;
+  const plantH = (plantW * PLANT.h) / PLANT.w;
+  const plantX = width - 8 * hs - plantW;
+  const plantY = Math.min(chairTop + chairH * 0.55, height - 24 * hs - plantH);
+
+  const colRight = chairX - 20 * hs;
+  const colW = Math.min(colRight - left, 565 * hs);
+
+  // --- Header ---
   let y = 60 * vs;
-  // "We are"
-  y += 30 * fs;
-  out.push(`<text x="${left}" y="${y}" ${serifItalic(30 * fs, C.charcoal)}>We are</text>`);
-  // HIRING
-  y += 14 * vs + 86 * fs;
-  out.push(`<text x="${left}" y="${y}" ${sans(88 * fs, 800, C.forest, `letter-spacing="-${fs}"`)}>HIRING</text>`);
-  // JOIN OUR TEAM
-  y += 14 * vs + 24 * fs;
-  out.push(`<text x="${left}" y="${y}" ${sans(24 * fs, 700, C.teal, `letter-spacing="${2.5 * fs}"`)}>JOIN OUR TEAM</text>`);
-  // company
-  y += 10 * vs + 18 * fs;
-  out.push(`<text x="${left}" y="${y}" ${sans(18 * fs, 700, C.forest2, `letter-spacing="${1.5 * fs}"`)}>${esc(truncate(d.company, 30))}</text>`);
+  const weSize = 32 * hs;
+  out.push(`<text x="${left}" y="${y}" ${serifItalic(weSize, C.charcoal)}>We are</text>`);
+  y += weSize + 8 * vs;
 
-  // job title | location
-  y += 44 * vs;
+  const hiringSize = 92 * hs;
+  out.push(`<text x="${left}" y="${y}" ${sans(hiringSize, 800, C.forest, `letter-spacing="-${1 * hs}"`)}>HIRING</text>`);
+  y += 16 * vs;
+
+  const joinSize = 26 * hs;
+  out.push(`<text x="${left}" y="${y}" ${sans(joinSize, 700, C.teal, `letter-spacing="${2.5 * hs}"`)}>JOIN OUR TEAM</text>`);
+  y += 10 * vs;
+
+  const coSize = 19 * hs;
+  out.push(`<text x="${left}" y="${y}" ${sans(coSize, 700, C.forest2, `letter-spacing="${1.6 * hs}"`)}>${esc(truncate(d.company, 30))}</text>`);
+  y += 30 * vs;
+
+  // --- Job title (larger) ---
   const jline = [d.title, d.location].filter(Boolean).join(" | ");
-  for (const ln of wrapText(jline, Math.floor(colW / (30 * fs * 0.52)), 2)) {
-    y += 30 * fs;
-    out.push(`<text x="${left}" y="${y}" ${sans(30 * fs, 800, C.charcoal)}>${esc(ln)}</text>`);
-    y += 8 * fs;
-  }
+  const tlen = jline.length;
+  const titleSize =
+    tlen <= 28 ? 50 * hs :
+    tlen <= 50 ? 46 * hs :
+    tlen <= 80 ? 42 * hs :
+    38 * hs;
+  const titleLineH = titleSize * 1.24;
+  const titleLines = wrapText(jline, Math.floor(colW / (titleSize * 0.52)), 3);
 
-  // Qualifications
-  y += 22 * vs;
-  out.push(`<text x="${left}" y="${y}" ${sans(22 * fs, 800, C.charcoal)}>Qualifications:</text>`);
-  y += 16 * vs;
-  const qual = d.qualifications.slice(0, 3);
-  for (const q of qual) {
-    const r = bulletRow(left, y, 19 * fs, q, colW);
+  for (const ln of titleLines) {
+    y += titleLineH;
+    out.push(`<text x="${left}" y="${y}" ${sans(titleSize, 800, C.charcoal)}>${esc(ln)}</text>`);
+  }
+  y += 14 * vs;
+
+  // --- Qualifications ---
+  const headSize = 26 * hs;
+  const bodySize = 21 * hs;
+
+  y += headSize;
+  out.push(`<text x="${left}" y="${y}" ${sans(headSize, 800, C.charcoal)}>Qualifications:</text>`);
+  y += 8 * vs;
+
+  for (const q of d.qualifications.slice(0, 3)) {
+    const r = bulletRow(left, y + bodySize * 0.8, bodySize, q, colW);
     out.push(r.svg);
-    y = r.nextY + 10 * fs;
+    y = r.nextY + 18 * vs;
   }
 
-  // Skills
-  y += 12 * vs;
-  out.push(`<text x="${left}" y="${y}" ${sans(22 * fs, 800, C.charcoal)}>Skills:</text>`);
-  y += 16 * vs;
+  // --- Skills ---
+  y += headSize * 0.6;
+  out.push(`<text x="${left}" y="${y}" ${sans(headSize, 800, C.charcoal)}>Skills:</text>`);
+  y += 8 * vs;
+
   for (const s of d.skills.slice(0, 3)) {
-    const r = bulletRow(left, y, 19 * fs, s, colW);
+    const r = bulletRow(left, y + bodySize * 0.8, bodySize, s, colW);
     out.push(r.svg);
-    y = r.nextY + 10 * fs;
+    y = r.nextY + 18 * vs;
   }
 
-  // CTA (anchored bottom-left)
-  const bottom = height - 76 * vs;
-  const headSize = 54 * fs;
-  const subSize = 21 * fs;
-  out.push(`<text x="${left}" y="${bottom - headSize - 10 * fs}" ${sans(subSize, 400, C.charcoal)}>${esc(d.ctaSub || "Full details in the link provided.")}</text>`);
-  out.push(`<text x="${left}" y="${bottom}" ${sans(headSize, 500, C.ink, `letter-spacing="-${0.5 * fs}"`)}>${esc(d.ctaHead || "Apply now!")}</text>`);
+  // --- CTA anchored bottom-left ---
+  const ctaBottom = height - 56 * vs;
+  const ctaHeadSize = 54 * hs;
+  const ctaSubSize = 21 * hs;
 
-  // Illustration (right-bottom) + plant
-  const cat = d.posterCategory || "corporate";
+  out.push(`<text x="${left}" y="${ctaBottom - ctaHeadSize - 10 * hs}" ${sans(ctaSubSize, 400, C.charcoal)}>${esc(d.ctaSub || "Full details in the link provided.")}</text>`);
+  out.push(`<text x="${left}" y="${ctaBottom}" ${sans(ctaHeadSize, 500, C.ink, `letter-spacing="-${0.5 * hs}"`)}>${esc(d.ctaHead || "Apply now!")}</text>`);
+
+  // --- Illustration ---
   if (d.customIllustration) {
-    const w = 380 * hs;
-    out.push(`<image href="${esc(d.customIllustration)}" xlink:href="${esc(d.customIllustration)}" x="${width - 24 * hs - w}" y="${height - w * 1.42 - 24 * vs}" width="${w}" height="${w * 1.42}" preserveAspectRatio="xMidYMid meet"/>`);
+    const w = 445 * hs;
+    const h = w * 1.42;
+    out.push(
+      `<image href="${esc(d.customIllustration)}" xlink:href="${esc(d.customIllustration)}" x="${width - 60 * hs - w}" y="${height * 0.33}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`
+    );
   } else {
-    const ill = ILL[cat];
-    const ow = 380 * hs;
-    const ox = width - 28 * hs - ow;
-    const oy = height - 30 * vs - (ow * ill.h) / ill.w;
-    out.push(nestSvg(ox, oy, ow, ill.w, ill.h, ill.content));
-
-    const pw = 155 * hs;
-    const px = width - 8 * hs - pw;
-    const py = height - 18 * vs - (pw * PLANT.h) / PLANT.w;
-    out.push(nestSvg(px, py, pw, PLANT.w, PLANT.h, PLANT.content));
+    out.push(nestSvg(chairX, chairTop, chairW, ill.w, ill.h, ill.content));
+    out.push(nestSvg(plantX, plantY, plantW, PLANT.w, PLANT.h, PLANT.content));
   }
 
   return out.join("");
 }
+
 
 function landscape(d: PosterData, fs: number, _vs: number, hs: number, width: number, height: number): string {
   const out: string[] = [];
