@@ -19,6 +19,7 @@ import {
   formatDeadline,
   detectPosterCategory,
   POSTER_FORMATS,
+  POSTER_VERSION,
   safeEncode,
 } from "@/lib/jobPoster";
 import type { PosterFormatKey, PosterCategory } from "@/lib/jobPoster";
@@ -113,6 +114,7 @@ export default function PosterStudio({ id }: { id: string }) {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
+    console.log(`[poster] loaded build: ${POSTER_VERSION}`);
     (async () => {
       try {
         const r = await fetch(`/api/admin/marketing/${id}`);
@@ -315,7 +317,10 @@ export default function PosterStudio({ id }: { id: string }) {
         <Link href="/admin/marketing" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-blue-600">
           <ArrowLeft className="w-4 h-4" /> All posters
         </Link>
-        <span className="text-xs text-slate-400">{companyDisplay(job.company)}</span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-slate-400">{companyDisplay(job.company)}</span>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-mono text-slate-500">{POSTER_VERSION}</span>
+        </div>
       </div>
 
       <div className="grid lg:grid-cols-[340px_1fr] gap-6 items-start">

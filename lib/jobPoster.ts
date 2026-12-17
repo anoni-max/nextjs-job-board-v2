@@ -1,5 +1,8 @@
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.kazispot.com";
 
+// Bump this whenever the layout changes, so the on-screen badge proves which build is loaded.
+export const POSTER_VERSION = "v11";
+
 export function safeEncode(input: string): string {
   const cleaned = String(input ?? "")
     .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "")
@@ -35,7 +38,7 @@ export type PosterData = {
   posterCategory?: PosterCategory;
   ctaSub?: string;
   ctaHead?: string;
-  customIllustration?: string; // data URL PNG, replaces object + plant
+  customIllustration?: string;
 };
 
 export type PosterOptions = {
@@ -44,8 +47,6 @@ export type PosterOptions = {
   heading?: string;
   tagline?: string;
 };
-
-/* ---------------------------------------------------------------- helpers */
 
 export function companyDisplay(company?: string | null): string {
   const c = (company || "").trim();
@@ -91,8 +92,6 @@ export function buildOgDescription(job: ShareJob): string {
   return `${job.title} — ${company}${loc}. Apply through KaziSpot.`;
 }
 
-/* ---------------------------------------------------------------- detect */
-
 export function detectPosterCategory(title: string): PosterCategory {
   const t = ` ${title.toLowerCase()} `;
   if (/engineer|engineering|electrical|mechanical|civil|technician|construction|surveyor|planner|architect|electrician|boilermaker|welder/.test(t)) return "engineering";
@@ -100,8 +99,6 @@ export function detectPosterCategory(title: string): PosterCategory {
   if (/software|developer|tech|it |data|website|full.?stack|frontend|backend|devops|analyst|designer|ux\/ui|ui\/ux|programmer/.test(t)) return "tech";
   return "corporate";
 }
-
-/* ---------------------------------------------------------------- palette */
 
 const SERIF = "'Playfair Display', Georgia, 'Times New Roman', serif";
 const SANS = "'Montserrat', 'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif";
@@ -112,7 +109,6 @@ const C = {
   forest: "#14452F",
   forest2: "#1D6040",
   teal: "#36A9B0",
-  tealDark: "#2B8A90",
   white: "#FFFFFF",
   ink: "#111111",
   grey: "#2C2C2C",
@@ -146,15 +142,7 @@ function wrapText(text: string, maxChars: number, maxLines = 3): string[] {
   return lines.slice(0, maxLines);
 }
 
-function sans(size: number, weight = 400, fill: string, extra = ""): string {
-  return `font-family="${SANS}" font-size="${size}" font-weight="${weight}" fill="${fill}" ${extra}`;
-}
-
-function serifItalic(size: number, fill: string): string {
-  return `font-family="${SERIF}" font-style="italic" font-size="${size}" fill="${fill}"`;
-}
-
-/* ---------------------------------------------------------------- icons */
+/* ---------- icons ---------- */
 
 function iconCap(x: number, y: number, s: number): string {
   return `<g transform="translate(${x},${y}) scale(${s / 32})">
@@ -166,12 +154,9 @@ function iconCap(x: number, y: number, s: number): string {
 
 function iconSliders(x: number, y: number, s: number): string {
   return `<g transform="translate(${x},${y}) scale(${s / 32})" stroke="${C.teal}" stroke-width="2" stroke-linecap="round">
-    <line x1="4" y1="7" x2="28" y2="7"/>
-    <circle cx="12" cy="7" r="3.5" fill="${C.white}" stroke="${C.teal}"/>
-    <line x1="4" y1="16" x2="28" y2="16"/>
-    <circle cx="22" cy="16" r="3.5" fill="${C.white}" stroke="${C.teal}"/>
-    <line x1="4" y1="25" x2="28" y2="25"/>
-    <circle cx="15" cy="25" r="3.5" fill="${C.white}" stroke="${C.teal}"/>
+    <line x1="4" y1="7" x2="28" y2="7"/><circle cx="12" cy="7" r="3.5" fill="${C.white}" stroke="${C.teal}"/>
+    <line x1="4" y1="16" x2="28" y2="16"/><circle cx="22" cy="16" r="3.5" fill="${C.white}" stroke="${C.teal}"/>
+    <line x1="4" y1="25" x2="28" y2="25"/><circle cx="15" cy="25" r="3.5" fill="${C.white}" stroke="${C.teal}"/>
   </g>`;
 }
 
@@ -180,8 +165,6 @@ function iconArrow(x: number, y: number, s: number): string {
     <path d="M6 16 H24 M18 10 l6 6 -6 6"/>
   </g>`;
 }
-
-/* ---------------------------------------------------------------- grain / vignette */
 
 const DEFS = `<defs>
   <filter id="stuccoGrain" x="0" y="0" width="100%" height="100%">
@@ -195,8 +178,6 @@ const DEFS = `<defs>
     <stop offset="100%" stop-color="${C.forest}" stop-opacity="0"/>
   </radialGradient>
 </defs>`;
-
-/* ---------------------------------------------------------------- illustrations */
 
 const PLANT = {
   w: 140,
@@ -276,26 +257,63 @@ function nestSvg(x: number, y: number, dispW: number, refW: number, refH: number
   return `<svg x="${x}" y="${y}" width="${dispW}" height="${h}" viewBox="0 0 ${refW} ${refH}">${inner}</svg>`;
 }
 
-/* ---------------------------------------------------------------- bullets (top-based, no overlap) */
+/* =================================================================
+ * LAYOUT ENGINE — a single vertical cursor that CANNOT overlap,
+ * because every element advances `cy` before the next is placed.
+ * ================================================================= */
 
-function renderBullets(x: number, top: number, size: number, items: string[], colW: number, fill = C.grey): { svg: string; nextTop: number } {
+interface Cursor {
+  cy: number;
+  left: number;
+  colW: number;
+  H: (v: number) => number;
+  V: (v: number) => number;
+}
+
+function line(ctx: Cursor, size: number, weight: number, fill: string, text: string, extra = "", italic = false): string {
+  if (!text) return "";
+  const lh = size * 1.34;
+  const baseline = ctx.cy + size * 0.86;
+  const attrs = italic
+    ? `font-family="${SERIF}" font-style="italic" font-size="${size}" fill="${fill}"`
+    : `font-family="${SANS}" font-size="${size}" font-weight="${weight}" fill="${fill}" ${extra}`;
+  ctx.cy += lh;
+  return `<text x="${ctx.left}" y="${baseline}" ${attrs}>${esc(text)}</text>`;
+}
+
+function gap(ctx: Cursor, v: number): void {
+  ctx.cy += ctx.V(v);
+}
+
+function banner(ctx: Cursor, label: string, size: number, pad: number, bannerH: number): string {
+  const width = label.length * size * 0.6 + pad * 2;
+  const out = [
+    `<rect x="${ctx.left - 2}" y="${ctx.cy}" width="${width}" height="${bannerH}" rx="${bannerH / 2}" fill="${C.teal}"/>`,
+    `<text x="${ctx.left + pad - 2}" y="${ctx.cy + bannerH * 0.5 + size * 0.36}" font-family="${SANS}" font-size="${size}" font-weight="700" fill="${C.white}" letter-spacing="${ctx.H(2.2)}">${esc(label)}</text>`,
+  ];
+  ctx.cy += bannerH;
+  return out.join("");
+}
+
+function bullets(ctx: Cursor, size: number, items: string[], fill = C.grey): string {
   const lh = size * 1.4;
   const sq = size * 0.68;
+  const x = ctx.left;
+  const colW = ctx.colW;
   let svg = "";
-  let t = top;
   for (const item of items) {
     const lines = wrapText(item, Math.floor(colW / (size * 0.52)), 2);
     for (const ln of lines) {
-      const baseline = t + size * 0.82;
+      const baseline = ctx.cy + size * 0.82;
       svg += `<rect x="${x}" y="${baseline - size * 0.6}" width="${sq}" height="${sq}" rx="2" fill="${C.teal}"/>`;
-      svg += `<text x="${x + sq + size * 0.7}" y="${baseline}" ${sans(size, 500, fill)}>${esc(ln)}</text>`;
-      t += lh;
+      svg += `<text x="${x + sq + size * 0.7}" y="${baseline}" font-family="${SANS}" font-size="${size}" font-weight="500" fill="${fill}">${esc(ln)}</text>`;
+      ctx.cy += lh;
     }
   }
-  return { svg, nextTop: t };
+  return svg;
 }
 
-/* ---------------------------------------------------------------- layouts */
+/* ================================================================= */
 
 function stuccoLayout(d: PosterData, format: PosterFormatKey): string {
   const { width, height } = POSTER_FORMATS[format];
@@ -304,11 +322,8 @@ function stuccoLayout(d: PosterData, format: PosterFormatKey): string {
   const H = (v: number) => v * hs;
   const V = (v: number) => v * vs;
 
-  if (format === "landscape") {
-    return landscape(d, hs, vs, H, V, width, height);
-  }
+  if (format === "landscape") return landscape(d, hs, vs, H, V, width, height);
 
-  const out: string[] = [];
   const left = H(64);
 
   // Illustration (chair centre-right, larger; plant beside it)
@@ -324,112 +339,91 @@ function stuccoLayout(d: PosterData, format: PosterFormatKey): string {
   const plantX = chairX - H(16);
   const plantY = Math.max(chairTop + chairH - plantH - H(4), height - H(28) - plantH);
 
-  // Text column never enters the illustration zone
-  const colW = Math.min(chairX - H(20) - left, H(555));
+  const ctx: Cursor = {
+    cy: V(44),
+    left,
+    colW: Math.min(chairX - H(20) - left, H(555)),
+    H,
+    V,
+  };
 
-  // ---------------- Header (each element gets its own line box) ----------------
-  let top = V(48);
+  const out: string[] = [];
 
-  const weSize = H(28);
-  out.push(`<text x="${left}" y="${top + weSize * 0.85}" ${serifItalic(weSize, C.charcoal)}>We are</text>`);
-  top += weSize * 1.3 + V(4);
+  // --- Header: each element is its own row ---
+  out.push(line(ctx, H(28), 400, C.charcoal, "We are", "", true));
+  gap(ctx, 4);
+  out.push(line(ctx, H(94), 800, C.forest, "HIRING", `letter-spacing="-${H(1)}"`));
+  gap(ctx, 10);
+  out.push(banner(ctx, "JOIN OUR TEAM", H(24), H(22), H(50)));
+  gap(ctx, 10);
+  out.push(line(ctx, H(24), 800, C.forest, truncate(d.company, 32), `letter-spacing="${H(1.4)}"`));
+  gap(ctx, 12);
 
-  const hiringSize = H(94);
-  out.push(`<text x="${left}" y="${top + hiringSize * 0.78}" ${sans(hiringSize, 800, C.forest, `letter-spacing="-${H(1)}"`)}>HIRING</text>`);
-  top += hiringSize * 1.06 + V(12);
-
-  // "JOIN OUR TEAM" turquoise banner
-  const joinStr = "JOIN OUR TEAM";
-  const joinSize = H(24);
-  const joinPad = H(22);
-  const joinBannerH = H(50);
-  const joinW = joinStr.length * joinSize * 0.6 + joinPad * 2;
-  out.push(`<rect x="${left - H(2)}" y="${top}" width="${joinW}" height="${joinBannerH}" rx="${joinBannerH / 2}" fill="${C.teal}"/>`);
-  out.push(`<text x="${left + joinPad - H(2)}" y="${top + joinBannerH * 0.5 + joinSize * 0.36}" ${sans(joinSize, 700, C.white, `letter-spacing="${H(2.2)}"`)}>JOIN OUR TEAM</text>`);
-  top += joinBannerH + V(10);
-
-  // Company name — clear separation from the banner
-  const coSize = H(24);
-  out.push(`<text x="${left}" y="${top + coSize * 0.82}" ${sans(coSize, 800, C.forest, `letter-spacing="${H(1.4)}"`)}>${esc(truncate(d.company, 32))}</text>`);
-  top += coSize * 1.35 + V(12);
-
-  // ---------------- Job title (own block, comfortable line-height) ----------------
+  // --- Job title ---
   const title = d.title || "";
   const tlen = title.length;
   const titleSize = tlen <= 24 ? H(46) : tlen <= 40 ? H(44) : tlen <= 64 ? H(40) : H(36);
-  const titleLH = titleSize * 1.32;
-  const titleLines = wrapText(title, Math.floor(colW / (titleSize * 0.52)), 3);
-  for (const ln of titleLines) {
-    out.push(`<text x="${left}" y="${top + titleSize * 0.82}" ${sans(titleSize, 800, C.forest)}>${esc(ln)}</text>`);
-    top += titleLH;
-  }
-  top += V(6);
+  const titleLines = wrapText(title, Math.floor(ctx.colW / (titleSize * 0.52)), 3);
+  for (const ln of titleLines) out.push(line(ctx, titleSize, 800, C.forest, ln));
+  gap(ctx, 6);
 
-  // ---------------- Meta line (location / type / salary / deadline) ----------------
+  // --- Meta line ---
   const metaParts: string[] = [];
   if (d.location) metaParts.push(`📍 ${d.location}`);
   if (d.employmentType) metaParts.push(`💼 ${d.employmentType}`);
   if (d.salary) metaParts.push(`💰 ${d.salary}`);
   if (d.deadline) metaParts.push(`⏰ ${d.deadline}`);
-  const metaText = metaParts.join("   ·   ");
-  const metaSize = H(20);
-  if (metaText) {
-    out.push(`<text x="${left}" y="${top + metaSize * 0.82}" ${sans(metaSize, 600, C.charcoal)}>${esc(truncate(metaText, Math.floor(colW / (metaSize * 0.52))))}</text>`);
-    top += metaSize * 1.45 + V(8);
+  if (metaParts.length) {
+    out.push(line(ctx, H(20), 600, C.charcoal, truncate(metaParts.join("   ·   "), Math.floor(ctx.colW / (H(20) * 0.52)))));
+    gap(ctx, 8);
   }
 
-  // ---------------- Qualifications + Skills card ----------------
+  // --- Qualifications + Skills card ---
   const headSize = H(24);
   const bodySize = H(19);
   const iconWH = headSize * 1.1;
   const cardLeft = left - H(22);
-  const cardW = colW + H(44);
+  const cardW = ctx.colW + H(44);
 
-  const cardTop = top + V(4);
+  gap(ctx, 4);
+  const cardTop = ctx.cy;
   let cardText = "";
 
-  // Qualifications heading + bullets
-  cardText += iconCap(left, cardTop + headSize * 0.12, iconWH);
-  cardText += `<text x="${left + iconWH + H(8)}" y="${cardTop + headSize * 0.84}" ${sans(headSize, 800, C.forest)}>Qualifications:</text>`;
-  top = cardTop + headSize * 1.25 + V(4);
+  cardText += iconCap(left, ctx.cy + headSize * 0.12, iconWH);
+  cardText += `<text x="${left + iconWH + H(8)}" y="${ctx.cy + headSize * 0.84}" font-family="${SANS}" font-size="${headSize}" font-weight="800" fill="${C.forest}">Qualifications:</text>`;
+  ctx.cy += headSize * 1.25;
+  gap(ctx, 4);
 
-  const qr = renderBullets(left, top, bodySize, d.qualifications.slice(0, 3), colW);
-  cardText += qr.svg;
-  top = qr.nextTop + V(10);
+  cardText += bullets(ctx, bodySize, d.qualifications.slice(0, 3));
+  gap(ctx, 12);
 
-  // Skills heading + bullets
-  cardText += iconSliders(left, top + headSize * 0.12, iconWH);
-  cardText += `<text x="${left + iconWH + H(8)}" y="${top + headSize * 0.84}" ${sans(headSize, 800, C.forest)}>Skills:</text>`;
-  top += headSize * 1.25 + V(4);
+  cardText += iconSliders(left, ctx.cy + headSize * 0.12, iconWH);
+  cardText += `<text x="${left + iconWH + H(8)}" y="${ctx.cy + headSize * 0.84}" font-family="${SANS}" font-size="${headSize}" font-weight="800" fill="${C.forest}">Skills:</text>`;
+  ctx.cy += headSize * 1.25;
+  gap(ctx, 4);
 
-  const sr = renderBullets(left, top, bodySize, d.skills.slice(0, 3), colW);
-  cardText += sr.svg;
-  top = sr.nextTop + V(4);
+  cardText += bullets(ctx, bodySize, d.skills.slice(0, 3));
+  gap(ctx, 4);
 
-  const cardBottom = top + V(12);
+  const cardBottom = ctx.cy + V(12);
   out.push(`<rect x="${cardLeft}" y="${cardTop}" width="${cardW}" height="${cardBottom - cardTop}" rx="${H(18)}" fill="${C.cardFill}" stroke="${C.cardStroke}" stroke-width="${H(1.5)}"/>`);
   out.push(cardText);
-  top = cardBottom + V(8);
 
-  // ---------------- Footer / CTA (anchored bottom) ----------------
+  // --- Footer / CTA (anchored bottom, in its own space) ---
   const applyHead = (d.ctaHead || "Apply now!").trim();
   const applySub = (d.ctaSub || "Full details in the link provided.").trim();
   const applySize = H(54);
-  const subSize = H(20);
   const ctaBottom = height - V(46);
 
-  out.push(`<text x="${left}" y="${ctaBottom - applySize * 0.8 - V(8)}" ${sans(subSize, 400, C.charcoal)}>${esc(applySub)}</text>`);
-  out.push(`<text x="${left}" y="${ctaBottom}" ${sans(applySize, 700, C.ink, `letter-spacing="-${H(0.5)}"`)}>${esc(applyHead)}</text>`);
-  const arrowX = left + applyHead.length * applySize * 0.52 + H(12);
-  out.push(iconArrow(arrowX, ctaBottom - applySize * 0.72, applySize * 0.8));
+  out.push(`<text x="${left}" y="${ctaBottom - applySize * 0.8 - V(8)}" font-family="${SANS}" font-size="${H(20)}" font-weight="400" fill="${C.charcoal}">${esc(applySub)}</text>`);
+  out.push(`<text x="${left}" y="${ctaBottom}" font-family="${SANS}" font-size="${applySize}" font-weight="700" fill="${C.ink}" letter-spacing="-${H(0.5)}">${esc(applyHead)}</text>`);
+  out.push(iconArrow(left + applyHead.length * applySize * 0.52 + H(12), ctaBottom - applySize * 0.72, applySize * 0.8));
 
-  // ---------------- Illustration ----------------
+  // --- Illustration ---
   if (d.customIllustration) {
     const w = H(458);
     const h = w * 1.42;
-    out.push(
-      `<image href="${esc(d.customIllustration)}" xlink:href="${esc(d.customIllustration)}" x="${width - H(56) - w}" y="${height * 0.27}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`
-    );
+    out.push(`<image href="${esc(d.customIllustration)}" xlink:href="${esc(d.customIllustration)}" x="${width - H(56) - w}" y="${height * 0.27}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`);
   } else {
     out.push(nestSvg(chairX, chairTop, chairW, ill.w, ill.h, ill.content));
     out.push(nestSvg(plantX, plantY, plantW, PLANT.w, PLANT.h, PLANT.content));
@@ -453,83 +447,59 @@ function landscape(
   const ill = ILL[cat];
   const colW = Math.min(H(480), width - H(430));
 
-  let top = V(24);
+  const ctx: Cursor = { cy: V(24), left, colW, H, V };
 
-  const weSize = H(22);
-  out.push(`<text x="${left}" y="${top + weSize * 0.85}" ${serifItalic(weSize, C.charcoal)}>We are</text>`);
-  top += weSize * 1.3 + V(4);
+  out.push(line(ctx, H(22), 400, C.charcoal, "We are", "", true));
+  gap(ctx, 4);
+  out.push(line(ctx, H(64), 800, C.forest, "HIRING", `letter-spacing="-${H(1)}"`));
+  gap(ctx, 8);
+  out.push(banner(ctx, "JOIN OUR TEAM", H(18), H(16), H(38)));
+  gap(ctx, 8);
+  out.push(line(ctx, H(18), 800, C.forest, truncate(d.company, 34), `letter-spacing="${H(1.2)}"`));
+  gap(ctx, 8);
 
-  const hiringSize = H(64);
-  out.push(`<text x="${left}" y="${top + hiringSize * 0.78}" ${sans(hiringSize, 800, C.forest, `letter-spacing="-${H(1)}"`)}>HIRING</text>`);
-  top += hiringSize * 1.06 + V(8);
-
-  const joinStr = "JOIN OUR TEAM";
-  const joinSize = H(18);
-  const joinPad = H(16);
-  const joinBannerH = H(38);
-  const joinW = joinStr.length * joinSize * 0.6 + joinPad * 2;
-  out.push(`<rect x="${left - H(2)}" y="${top}" width="${joinW}" height="${joinBannerH}" rx="${joinBannerH / 2}" fill="${C.teal}"/>`);
-  out.push(`<text x="${left + joinPad - H(2)}" y="${top + joinBannerH * 0.5 + joinSize * 0.36}" ${sans(joinSize, 700, C.white, `letter-spacing="${H(2)}"`)}>JOIN OUR TEAM</text>`);
-  top += joinBannerH + V(8);
-
-  const coSize = H(18);
-  out.push(`<text x="${left}" y="${top + coSize * 0.82}" ${sans(coSize, 800, C.forest, `letter-spacing="${H(1.2)}"`)}>${esc(truncate(d.company, 34))}</text>`);
-  top += coSize * 1.35 + V(8);
-
-  // Job title
   const title = d.title || "";
   const titleSize = title.length <= 30 ? H(28) : title.length <= 50 ? H(25) : H(22);
-  const titleLines = wrapText(title, Math.floor(colW / (titleSize * 0.52)), 2);
-  for (const ln of titleLines) {
-    out.push(`<text x="${left}" y="${top + titleSize * 0.82}" ${sans(titleSize, 800, C.forest)}>${esc(ln)}</text>`);
-    top += titleSize * 1.3;
+  for (const ln of wrapText(title, Math.floor(colW / (titleSize * 0.52)), 2)) {
+    out.push(line(ctx, titleSize, 800, C.forest, ln));
   }
-  top += V(4);
+  gap(ctx, 4);
 
-  // Meta
   const metaParts: string[] = [];
   if (d.location) metaParts.push(`📍 ${d.location}`);
   if (d.employmentType) metaParts.push(`💼 ${d.employmentType}`);
   if (d.salary) metaParts.push(`💰 ${d.salary}`);
   if (d.deadline) metaParts.push(`⏰ ${d.deadline}`);
-  const metaSize = H(15);
   if (metaParts.length) {
-    out.push(`<text x="${left}" y="${top + metaSize * 0.82}" ${sans(metaSize, 600, C.charcoal)}>${esc(truncate(metaParts.join("   ·   "), Math.floor(colW / (metaSize * 0.52))))}</text>`);
-    top += metaSize * 1.5 + V(6);
+    out.push(line(ctx, H(15), 600, C.charcoal, truncate(metaParts.join("   ·   "), Math.floor(colW / (H(15) * 0.52)))));
+    gap(ctx, 6);
   }
 
-  // Qualifications
   const headSize = H(18);
   const bodySize = H(15);
   const iconWH = headSize * 1.1;
 
-  out.push(iconCap(left, top + headSize * 0.12, iconWH));
-  out.push(`<text x="${left + iconWH + H(7)}" y="${top + headSize * 0.84}" ${sans(headSize, 800, C.forest)}>Qualifications:</text>`);
-  top += headSize * 1.25 + V(2);
+  out.push(iconCap(left, ctx.cy + headSize * 0.12, iconWH));
+  out.push(`<text x="${left + iconWH + H(7)}" y="${ctx.cy + headSize * 0.84}" font-family="${SANS}" font-size="${headSize}" font-weight="800" fill="${C.forest}">Qualifications:</text>`);
+  ctx.cy += headSize * 1.25;
+  gap(ctx, 2);
+  out.push(bullets(ctx, bodySize, d.qualifications.slice(0, 3)));
+  gap(ctx, 6);
 
-  const qr = renderBullets(left, top, bodySize, d.qualifications.slice(0, 3), colW);
-  out.push(qr.svg);
-  top = qr.nextTop + V(6);
+  out.push(`<text x="${left}" y="${ctx.cy + headSize * 0.84}" font-family="${SANS}" font-size="${headSize}" font-weight="800" fill="${C.forest}">Skills:</text>`);
+  ctx.cy += headSize * 1.25;
+  gap(ctx, 2);
+  out.push(bullets(ctx, bodySize, d.skills.slice(0, 3)));
 
-  // Skills
-  out.push(`<text x="${left}" y="${top + headSize * 0.84}" ${sans(headSize, 800, C.forest)}>Skills:</text>`);
-  top += headSize * 1.25 + V(2);
-
-  const sr = renderBullets(left, top, bodySize, d.skills.slice(0, 3), colW);
-  out.push(sr.svg);
-  top = sr.nextTop;
-
-  // Footer
   const applyHead = (d.ctaHead || "Apply now!").trim();
   const applySub = (d.ctaSub || "Full details in the link provided.").trim();
   const ctaBottom = height - V(20);
   const applySize = H(30);
 
-  out.push(`<text x="${left}" y="${ctaBottom - applySize - V(2)}" ${sans(H(13), 400, C.charcoal)}>${esc(applySub)}</text>`);
-  out.push(`<text x="${left}" y="${ctaBottom}" ${sans(applySize, 700, C.ink, `letter-spacing="-${H(0.4)}"`)}>${esc(applyHead)}</text>`);
+  out.push(`<text x="${left}" y="${ctaBottom - applySize - V(2)}" font-family="${SANS}" font-size="${H(13)}" font-weight="400" fill="${C.charcoal}">${esc(applySub)}</text>`);
+  out.push(`<text x="${left}" y="${ctaBottom}" font-family="${SANS}" font-size="${applySize}" font-weight="700" fill="${C.ink}" letter-spacing="-${H(0.4)}">${esc(applyHead)}</text>`);
   out.push(iconArrow(left + applyHead.length * applySize * 0.52 + H(8), ctaBottom - applySize * 0.72, applySize * 0.75));
 
-  // Illustration right
   const ow = H(250);
   const oy = height - V(6) - (ow * ill.h) / ill.w;
   if (d.customIllustration) {
@@ -545,8 +515,6 @@ function landscape(
 
   return out.join("");
 }
-
-/* ---------------------------------------------------------------- main */
 
 export function buildPosterSvg(data: PosterData, format: PosterFormatKey, _opts: PosterOptions = {}): string {
   const { width, height } = POSTER_FORMATS[format];
