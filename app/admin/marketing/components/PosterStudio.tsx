@@ -363,7 +363,12 @@ export default function PosterStudio({ id }: { id: string }) {
             <input className={inputCls} value={q3} onChange={(e) => setQ3(e.target.value)} placeholder="Qualification 3" />
           </div>
 
-          
+          <div>
+            <label className={labelCls}>Skills (3)</label>
+            <input className={inputCls + " mb-2"} value={s1} onChange={(e) => setS1(e.target.value)} placeholder="Skill 1" />
+            <input className={inputCls + " mb-2"} value={s2} onChange={(e) => setS2(e.target.value)} placeholder="Skill 2" />
+            <input className={inputCls} value={s3} onChange={(e) => setS3(e.target.value)} placeholder="Skill 3" />
+          </div>
 
           <div className="grid grid-cols-2 gap-2">
             <div>
